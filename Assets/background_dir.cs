@@ -1,0 +1,63 @@
+﻿using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+
+public class background_dir : MonoBehaviour
+{
+    public GameObject BackGroundPrefab;
+    public float Yspeed;
+    int RandomTime;
+    // Start is called before the first frame update
+    void Start()
+    {
+        Yspeed = 0.05f;
+        RandomTime = 0;
+        background_play();
+    }
+
+    // Update is called once per frame
+    void FixedUpdate()
+    {
+        if(RandomTime == 0)
+        {
+            for (int t = 0; t <= Random.Range(0, 2); t++)
+            {
+                produce(0);
+            }
+            RandomTime = Random.Range(20,60);
+        }
+        RandomTime--;
+    }
+
+    void produce(int type) 
+    {
+        Quaternion R_rotation = Quaternion.Euler(0, 0, Random.Range(0, 360));
+        switch (type)
+        {
+            case 0:               
+                GameObject p = Instantiate(BackGroundPrefab, new Vector3(Random.Range(-3.2f, 3.2f), 13, 0), R_rotation, this.gameObject.transform);
+                //p.GetComponent<background>().Distance = Random.Range(1.0f, 3.0f);
+                //p.GetComponent<background>().typeImage = Random.Range(0, 7);
+                p.GetComponent<background>().parents = this.gameObject;
+                break;
+
+            case 1:
+                GameObject q = Instantiate(BackGroundPrefab, new Vector3(Random.Range(-3.2f, 3.2f), Random.Range(-11f, 11f), 0), R_rotation, this.gameObject.transform);
+                //p.GetComponent<background>().Distance = Random.Range(1.0f, 3.0f);
+                //p.GetComponent<background>().typeImage = Random.Range(0, 7);
+                q.GetComponent<background>().parents = this.gameObject;
+                break;
+        }      
+    }
+
+    public void background_play()
+    {
+        int i = 0;
+        while (i < 120) 
+        {
+            produce(1);
+            i++;
+        }
+	}
+}
+       

@@ -99,7 +99,22 @@ public class Enemy_controller : MonoBehaviour
                     Vector2 dir = new Vector2(player.transform.position.x - this.transform.position.x, player.transform.position.y - this.transform.position.y);//플레이어와의 거리 x/y
                     Rv = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg + 90;
 
-                    break;                           
+                    break;
+                case 3:
+                    Mv += magnification;
+                    this.transform.Translate((TargetDistance.x / total) * (float)Mv, (TargetDistance.y / total) * (float)Mv, 0);
+
+                    if (Mv == speed / 2)
+                    {
+                        magnification *= -1;
+                    }
+                    if(delay == 1)
+                    {
+                        
+					}
+
+                    break;
+
             }            
             delay--;            
         }
@@ -271,6 +286,6 @@ public class Enemy_controller : MonoBehaviour
         Mv = 0;
 
         total = ((speed / 2) * (1 + (speed / 2))) - (speed / 2);
-        pattern_int = 0;
+        pattern_int = 3;
     }
 }

@@ -36,8 +36,7 @@ public class player_contraller : MonoBehaviour
     // Update is called once per frame
     void FixedUpdate()
     {
-        
-
+        gameObject.GetComponent<CircleCollider2D>().enabled = !invincibility;
         point = Camera.main.ScreenToWorldPoint(new Vector3(Input.mousePosition.x, Input.mousePosition.y, 0));
         MouseToPlayerDistance = Vector2.Distance(point, this.gameObject.transform.position);
         //Debug.Log(point.x - this.transform.position.x);
@@ -130,7 +129,7 @@ public class player_contraller : MonoBehaviour
                 collision.transform.position = transform.position;
                 collision.transform.localScale = new Vector3(1.5f,1,0);
                 collision.GetComponent<Collision_Decision_Controller>().type = 2;
-                collision.GetComponent<Collision_Decision_Controller>().Damage = 20;
+                collision.GetComponent<Collision_Decision_Controller>().Damage = 15;
                 collision.GetComponent<Collision_Decision_Controller>().parents = this.gameObject;
 
                 dir.GetComponent<FX_controller>().EFT_summon(1, 1, 1, gameObject, transform.position);
@@ -166,6 +165,7 @@ public class player_contraller : MonoBehaviour
                 if (move_type == 3)
                 {
                     player_contraller.invincibility = true;
+                    
                     player_ani.GetComponent<Animator>().SetInteger("Type_Int", 1);
                 }
                 else
@@ -174,6 +174,7 @@ public class player_contraller : MonoBehaviour
                     Bullet_Transform_saved = Bullet_Transform;
                     OriginalVector = transform.position;
                     MovingMan = 3;
+                   
                     player_ani.GetComponent<Animator>().SetInteger("Type_Int", 1);
                 }
                 break;

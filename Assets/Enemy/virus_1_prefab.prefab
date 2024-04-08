@@ -177,6 +177,7 @@ MonoBehaviour:
   Enemy_Bullet: {fileID: 9138923346355011760, guid: 3b0e7728f95f05d49a4b411ce8e37fbd,
     type: 3}
   animator: {fileID: 0}
+  White_Material: {fileID: 2100000, guid: e3265ab4bf004d28a9537516768c1c75, type: 3}
 --- !u!58 &418503116737326630
 CircleCollider2D:
   m_ObjectHideFlags: 0

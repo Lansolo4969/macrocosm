@@ -7,7 +7,9 @@ public class Enemy_ani_controller : MonoBehaviour
     public GameObject virus;
     public GameObject Enemy_Bullet;
     public Animator animator;
-    GameObject dir;
+	public Material White_Material;
+    Material Usually_Material;
+	GameObject dir;
 
     int move_type;
     int Deley;
@@ -23,7 +25,9 @@ public class Enemy_ani_controller : MonoBehaviour
         move_type = 0;
         animator = GetComponent<Animator>();
         dir = GameObject.FindGameObjectWithTag("Dir");
-    }
+        Usually_Material = this.GetComponent<SpriteRenderer>().material;
+
+	}
 
     // Update is called once per frame
     void FixedUpdate()
@@ -39,6 +43,10 @@ public class Enemy_ani_controller : MonoBehaviour
                 {
                     virus.transform.position -= new Vector3(Mv.x, Mv.y, 0);
                     //최대 최소 범위가 +범위에만 있음 그래서 -이동을 못함 내일 버그 해결해
+                    if(Deley == 5) 
+                    {
+						this.GetComponent<SpriteRenderer>().material = Usually_Material;
+					}
                     Deley--;
                 }  
                 break;
@@ -72,11 +80,12 @@ public class Enemy_ani_controller : MonoBehaviour
         Vector2 My_OriginalVector = transform.position;
         virus.GetComponent<Enemy_controller>().Enemy_HP -= Demage_Level;
         Deley = 10;
+        this.GetComponent<SpriteRenderer>().material = White_Material;//피격시 오브젝트를 하양게 물들임
 
-        switch(Demage_Type) 
+		switch (Demage_Type) 
         {          
-            case 1:
-            move_type = 1;
+            case 1:           
+			move_type = 1;
             Mv = new Vector2(Mathf.Sign(Demage_pos.x - My_OriginalVector.x) * 0.05f / (Mathf.Clamp((Mathf.Abs(Demage_pos.x - My_OriginalVector.x)), 0.4f, 2f)),
             Mathf.Sign(Demage_pos.y - My_OriginalVector.y) * 0.05f / (Mathf.Clamp((Mathf.Abs(Demage_pos.y - My_OriginalVector.y)), 0.4f, 2f)));
                 break;

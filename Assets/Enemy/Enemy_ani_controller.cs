@@ -32,25 +32,25 @@ public class Enemy_ani_controller : MonoBehaviour
     // Update is called once per frame
     void FixedUpdate()
     {
-        switch(move_type)
+        if (Deley == 0)
         {
-            case 1:
-                if (Deley == 0)
-                {
-                    move_type = 0;
-                }
-                else
-                {
+            move_type = 0;
+        }
+        else
+        {
+            switch (move_type)
+            {
+                case 1:
                     virus.transform.position -= new Vector3(Mv.x, Mv.y, 0);
-                    //최대 최소 범위가 +범위에만 있음 그래서 -이동을 못함 내일 버그 해결해
-                    if(Deley == 5) 
-                    {
-						this.GetComponent<SpriteRenderer>().material = Usually_Material;
-					}
-                    Deley--;
-                }  
-                break;
-		}
+                    break;
+            }
+            //최대 최소 범위가 +범위에만 있음 그래서 -이동을 못함 내일 버그 해결해
+            if (Deley == 3)
+            {
+                this.GetComponent<SpriteRenderer>().material = Usually_Material;
+            }
+            Deley--;
+        }
     }
 
     private void OnTriggerEnter2D(Collider2D OtherCollision)

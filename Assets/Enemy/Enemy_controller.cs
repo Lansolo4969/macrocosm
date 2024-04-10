@@ -228,7 +228,7 @@ public class Enemy_controller : MonoBehaviour
 
                 Yv_standard = 30;
                 Yv_speed = 800;
-
+                
                 break;
 
             case 1:
@@ -358,5 +358,26 @@ public class Enemy_controller : MonoBehaviour
 
         total = ((speed / 2) * (1 + (speed / 2))) - (speed / 2);
         pattern_int = 3;
+    }
+
+    public void death(int type)
+    {
+        switch (type)
+        {
+            case 0://기본적인 죽음(플레이어에게 맞아죽음)
+            if(pattern_int == 4)//콤보 주체로써 활동했으면
+            {
+                for (int i = 0; i < 4; i++)//다른 애들 콤보에서 해방
+                {
+                    if (closestPrefabs[i] != null)
+                    {
+                        closestPrefabs[i].GetComponent<Enemy_controller>().delay = 0;
+                        closestPrefabs[i].GetComponent<Enemy_controller>().Yv_magnification = 1;
+                    }        
+                }     
+            }
+            Destroy(gameObject);
+                break;
+        }
     }
 }

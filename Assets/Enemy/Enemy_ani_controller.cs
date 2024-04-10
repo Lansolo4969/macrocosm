@@ -74,7 +74,7 @@ public class Enemy_ani_controller : MonoBehaviour
     {
         if (virus.GetComponent<Enemy_controller>().Enemy_HP <= 0)
         {
-            Destroy(virus);
+            virus.GetComponent<Enemy_controller>().death(0);
         }        
         //Demage_pos_saved = Demage_pos;
         Vector2 My_OriginalVector = transform.position;

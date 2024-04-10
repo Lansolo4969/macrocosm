@@ -15,7 +15,7 @@ public class summon_controller : MonoBehaviour
     {
         Delay_Standard = 300;
         Delay = Delay_Standard;
-        for (int i = 0; i < 25; i++)
+        for (int i = 0; i < 5; i++)
         {
             Enemy_summon(0, 0);
         }      

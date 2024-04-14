@@ -2201,8 +2201,14 @@ PrefabInstance:
       propertyPath: m_Name
       value: MovementFX
       objectReference: {fileID: 0}
+    - target: {fileID: 652660973232662683, guid: 4b186e7fe3d02eb47ba65723c1179855,
+        type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     m_RemovedComponents:
     - {fileID: 9060234446444770589, guid: 4b186e7fe3d02eb47ba65723c1179855, type: 3}
+    - {fileID: 7174318955785202549, guid: 4b186e7fe3d02eb47ba65723c1179855, type: 3}
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents: []

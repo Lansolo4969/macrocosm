@@ -14,9 +14,9 @@ public class MovementFXcontroller : MonoBehaviour
         transform.localScale = new Vector3(1 , 1, 1);
     }
 
-    // Update is called once per frame
+    // Update is called once per frame                                                                                                                 
     void FixedUpdate()
-    {
+    { 
         //transform.Translate(0, -parents.GetComponent<background_dir>().Y_speed, 0);
         transform.position = new Vector3(transform.position.x, transform.position.y - (parents.GetComponent<background_dir>().Yspeed / (Distance * 2)), 3 - Distance);
         if (transform.position.y <= -6)

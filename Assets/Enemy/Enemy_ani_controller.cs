@@ -6,6 +6,7 @@ public class Enemy_ani_controller : MonoBehaviour
 {
     public GameObject virus;
     public GameObject Enemy_Bullet;
+    public GameObject Movement_FX;
     public Animator animator;
 	public Material White_Material;
     Material Usually_Material;
@@ -83,16 +84,35 @@ public class Enemy_ani_controller : MonoBehaviour
         this.GetComponent<SpriteRenderer>().material = White_Material;//피격시 오브젝트를 하양게 물들임
 
 		switch (Demage_Type) 
-        {          
-            case 1:           
+        {       
+            case 0:
+				FX_summon(0, new Color(1, 1, 1, 1), 15, Demage_pos, this.transform.position);
+				break;
+			case 1:           
 			move_type = 1;
             Mv = new Vector2(Mathf.Sign(Demage_pos.x - My_OriginalVector.x) * 0.05f / (Mathf.Clamp((Mathf.Abs(Demage_pos.x - My_OriginalVector.x)), 0.4f, 2f)),
             Mathf.Sign(Demage_pos.y - My_OriginalVector.y) * 0.05f / (Mathf.Clamp((Mathf.Abs(Demage_pos.y - My_OriginalVector.y)), 0.4f, 2f)));
                 break;
         }
     }
+
+	public void FX_summon(int type, Color FXcolor, int repetition, Vector2 FX_Demage_pos, Vector2 pos)
+	{
+        for (int i = 0; i < repetition; i++)
+        {
+            GameObject FX = Instantiate(Movement_FX);
+
+			FX.GetComponent<SpriteRenderer>().color = FXcolor;
+			FX.transform.position = pos;
+
+			MovementFXcontroller sp = FX.GetComponent<MovementFXcontroller>();
+			sp.type = type;
+			sp.Demage_pos = FX_Demage_pos;
+		}
         
-    public void Attack_one_1()//바라보는 방향으로 중간크기 탄환 한개 발사
+	}
+
+	public void Attack_one_1()//바라보는 방향으로 중간크기 탄환 한개 발사
     {
         GameObject Bullet = Instantiate (Enemy_Bullet, virus.transform.position, virus.transform.rotation);
         Bullet.GetComponent<Enemy_Bullet_controller>().speed = 0.08f;

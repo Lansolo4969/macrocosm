@@ -14,7 +14,7 @@ public class background_dir : MonoBehaviour
         RandomTime = 0;
         background_play();
 
-        Debug.Log("dkkkkk");
+        //Debug.Log("dkkkkk");
     }
 
     // Update is called once per frame

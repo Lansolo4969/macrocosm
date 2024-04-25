@@ -5,16 +5,18 @@ using UnityEngine;
 public class MovementFXcontroller : MonoBehaviour
 {
     public int typeImage;
-    public GameObject parents;
+    //public GameObject parents;
     public Vector2 Distance;
+    public int type;
     int Delay;
-    // Start is called before the first frame update
-    void Start()
+    public Vector2 Demage_pos;
+	// Start is called before the first frame update
+	void Start()
     {
-        Delay = 10;
+        Delay = 30;
         //Debug.Log(typeImage);
-        transform.localScale = new Vector3(1 , 1, 1);
-        Distance = new Vector2(parents.transform.position.x - this.transform.position.x, parents.transform.position.y - this.transform.position.y);
+        transform.localScale = new Vector3(0.1f , 0.1f, 1);
+        Distance = new Vector2(Demage_pos.x - this.transform.position.x + Random.Range(-0.1f,0.1f), Demage_pos.y - this.transform.position.y + Random.Range(-0.1f, 0.1f));
 	}
     
     // Update is called once per frame                                                                                                                 
@@ -26,7 +28,7 @@ public class MovementFXcontroller : MonoBehaviour
         }else
         {
             Delay--;
-            this.transform.Translate((Distance.x/100) * Delay, (Distance.y / 100) * Delay,0);
+            this.transform.Translate(-(Distance.x/80) * Delay, -(Distance.y / 80) * Delay,0);
         }
     }
 }

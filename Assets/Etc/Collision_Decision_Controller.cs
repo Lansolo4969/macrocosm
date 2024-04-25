@@ -46,7 +46,7 @@ public class Collision_Decision_Controller : MonoBehaviour
                     if (OtherCollision.gameObject.tag == "Enemy")
                     {
                         gameObject.GetComponent<CircleCollider2D>().enabled = false;
-                        OtherCollision.gameObject.GetComponent<Enemy_ani_controller>().Take_Enemy_Damage(Damage, 0, OtherCollision.gameObject.transform.position);
+                        OtherCollision.gameObject.GetComponent<Enemy_ani_controller>().Take_Enemy_Damage(Damage, 0, gameObject.transform.position);
                         parents.GetComponent<Player_Bullet_Controller>().Collision();
                     }
                 }

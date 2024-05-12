@@ -24,7 +24,7 @@ public class FX_controller : MonoBehaviour      //감독에 들어있는 c#파�
                 FX.transform.localScale = new Vector2(Random.Range(0.3f, 1.5f), Random.Range(0.3f, 1.5f));
                 FX.transform.localRotation = Quaternion.Euler(new Vector3(0, 0, Random.Range(0, 359)));
                 break;         
-        }
+        } 
     }
     
     public void EFT_summon(int type, int color, int ex, GameObject parents, Vector2 pos)
@@ -32,8 +32,8 @@ public class FX_controller : MonoBehaviour      //감독에 들어있는 c#파�
         GameObject EFT = Instantiate(EFT_prefab);
         //EFT.GetComponent<FX_prefab_controller>().type = type;
         EFT.GetComponent<EFT_controller>().type = type;
-        //EFT.transform.parent = parents.transform;
-        EFT.transform.position = pos;
+        //EFT.transform.parent = parents.transform; 
+        EFT.transform.position = pos; 
         
         switch (ex)
         {

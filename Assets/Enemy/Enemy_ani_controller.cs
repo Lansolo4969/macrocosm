@@ -86,12 +86,12 @@ public class Enemy_ani_controller : MonoBehaviour
 		switch (Demage_Type) 
         {       
             case 0:
-				FX_summon(0, new Color(204f / 255f, 110f / 255f, 204f / 255f), 9, Demage_pos, this.transform.position);//보랏빛
-				FX_summon(0, Color.red, 7, Demage_pos, this.transform.position);//빨강
+				FX_summon(0, new Color(204f / 255f, 110f / 255f, 204f / 255f), 6, Demage_pos, this.transform.position);//보랏빛
+				FX_summon(0, Color.red, 4, Demage_pos, this.transform.position);//빨강
 				break;
 			case 1:
-				FX_summon(0, new Color(204f / 255f, 110f / 255f, 204f / 255f), 15, Demage_pos, this.transform.position);
-				FX_summon(0, Color.red, 15, Demage_pos, this.transform.position);
+				FX_summon(0, new Color(204f / 255f, 110f / 255f, 204f / 255f), 10, Demage_pos, this.transform.position);
+				FX_summon(0, Color.red, 10, Demage_pos, this.transform.position);
 				move_type = 1;
             Mv = new Vector2(Mathf.Sign(Demage_pos.x - My_OriginalVector.x) * 0.05f / (Mathf.Clamp((Mathf.Abs(Demage_pos.x - My_OriginalVector.x)), 0.4f, 2f)),
             Mathf.Sign(Demage_pos.y - My_OriginalVector.y) * 0.05f / (Mathf.Clamp((Mathf.Abs(Demage_pos.y - My_OriginalVector.y)), 0.4f, 2f)));

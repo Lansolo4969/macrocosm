@@ -27,14 +27,14 @@ public class FX_controller : MonoBehaviour      //감독에 들어있는 c#파�
         } 
     }
     
-    public void EFT_summon(int type, int color, int ex, GameObject parents, Vector2 pos)
+    public void EFT_summon(int type, int color, int ex, GameObject parents, Vector2 pos)//여기서 문제가 있는건 확실
     {
         GameObject EFT = Instantiate(EFT_prefab);
         //EFT.GetComponent<FX_prefab_controller>().type = type;
         EFT.GetComponent<EFT_controller>().type = type;
         //EFT.transform.parent = parents.transform; 
-        EFT.transform.position = pos; 
-        
+        EFT.transform.position = pos;
+        //Debug.Log("1");
         switch (ex)
         {
             case 2://플레이어 차징 이벤트

@@ -30,18 +30,20 @@ public class player_ani_controller : MonoBehaviour
         if(Delay == 0)
         {
             FindClosestPrefab("Enemy");
+            if (Target_Prefab != null)
+            {
+                Vector2 dir = new Vector2(Target_Prefab_Pos.x - this.transform.position.x, Target_Prefab_Pos.y - this.transform.position.y);//플레이어와의 거리 x/y
+                float Rv = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg + 90;
 
-            Vector2 dir = new Vector2(Target_Prefab_Pos.x - this.transform.position.x, Target_Prefab_Pos.y - this.transform.position.y);//플레이어와의 거리 x/y
-            float Rv = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg + 90;
+                GameObject Bullet = Instantiate(Player_Bullet, this.transform.position, Quaternion.AngleAxis(Rv, Vector3.forward));
+                Bullet.GetComponent<Player_Bullet_Controller>().speed = 0.15f;
+                Bullet.GetComponent<Player_Bullet_Controller>().Bullet_Damage = 5;
+                Bullet.transform.localScale = new Vector3(0.1f, 0.1f, 1);
 
-            GameObject Bullet = Instantiate(Player_Bullet, this.transform.position, Quaternion.AngleAxis(Rv, Vector3.forward));
-            Bullet.GetComponent<Player_Bullet_Controller>().speed = 0.15f;
-            Bullet.GetComponent<Player_Bullet_Controller>().Bullet_Damage = 5;
-            Bullet.transform.localScale = new Vector3(0.1f, 0.1f, 1);
-
-            number++;
+                number++;
+            }
             Delay = 8;
-            if (number == 2)
+			if (number == 2)
             {
                 number = 0;
                 Delay = 80;

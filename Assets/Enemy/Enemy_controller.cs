@@ -50,7 +50,7 @@ public class Enemy_controller : MonoBehaviour
         Yv_standard = 30;//임시
         Yv_magnification = 1;
 
-        Enemy_HP = 40;
+        Enemy_HP = 400000;
         pattern(-1);
     }
 
@@ -262,7 +262,7 @@ public class Enemy_controller : MonoBehaviour
                     pattern_int = -100; 
                     return;//불만족시 리턴
 				}
-                Debug.Log("콤보타임!");//조건 만족시
+                //Debug.Log("콤보타임!");//조건 만족시
                 for (int i = 0; i < 4;i++)
                 {
                     closestPrefabs[i].GetComponent<Enemy_controller>().Combo(0,this.gameObject);//찾은녀석들한테 콤보 발동

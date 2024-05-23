@@ -13,9 +13,9 @@ public class summon_controller : MonoBehaviour
     // Start is called before the first frame update
     void Start()
     {
-        Delay_Standard = 300;
+        Delay_Standard = 300000;
         Delay = Delay_Standard;
-        for (int i = 0; i < 5; i++)
+        for (int i = 0; i < 1; i++)
         {
             Enemy_summon(0, 0);
         }      

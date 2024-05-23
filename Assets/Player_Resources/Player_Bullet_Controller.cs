@@ -44,7 +44,7 @@ public class Player_Bullet_Controller : MonoBehaviour
     public void Collision()
     {
         Direction = new Vector3(0, 0, 0);
-        dir.GetComponent<FX_controller>().EFT_summon(2, 1, 1, gameObject, transform.position);
+        dir.GetComponent<FX_controller>().EFT_summon(2, 1, 1, this.gameObject, this.transform.position);
         Destroy(gameObject);
     }
 }

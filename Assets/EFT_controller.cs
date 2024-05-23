@@ -16,7 +16,7 @@ public class EFT_controller : MonoBehaviour
     // Start is called before the first frame update
     void Start()
     {
-        ps = GetComponent<ParticleSystem>();
+		ps = GetComponent<ParticleSystem>();
         switch(type)
         {
             case 0:
@@ -29,8 +29,8 @@ public class EFT_controller : MonoBehaviour
                 Delay = 50;
                 break;
             case 2:
-                EFT_3.SetActive(true);
-                Delay = 30;
+                EFT_3.SetActive(true);//여기에 무언가 문제가 있다				
+				Delay = 30;
                 break;
         }
     }

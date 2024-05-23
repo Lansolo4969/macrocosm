@@ -68,7 +68,7 @@ public class touch_trigger : MonoBehaviour
                     Charging_float = 0;
                     player_contraller.Delay = 0;
 
-                    Debug.Log("작동");
+                    //Debug.Log("작동");
                     dir.GetComponent<FX_controller>().FX_summon(7, 1, 1,player.transform.position);
                     //dir.GetComponent<FX_controller>().FX_summon(6, 1, 1, player.transform.position);
                     dir.GetComponent<FX_controller>().FX_summon(5, 1, 1, player.transform.position);

@@ -41,6 +41,7 @@ public class EFT_controller : MonoBehaviour
         switch (type)
         {
             case 1:
+            case 2:
                 if (Delay == 0)
                 {
                     Destroy(gameObject);

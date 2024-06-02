@@ -50,7 +50,7 @@ public class Enemy_controller : MonoBehaviour
         Yv_standard = 30;//임시
         Yv_magnification = 1;
 
-        Enemy_HP = 400000;
+        Enemy_HP = 40;
         pattern(-1);
     }
 

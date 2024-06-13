@@ -11,6 +11,7 @@ public class Player_UI_controller : MonoBehaviour
     int Delay;
     public GameObject Player;
     public GameObject HP_UI;
+    Vector2 point;
     //public GameObject Player;
     // Start is called before the first frame update
     void Start()
@@ -27,8 +28,17 @@ public class Player_UI_controller : MonoBehaviour
 
     // Update is called once per frame
     void FixedUpdate()
-    {       
-        switch (FixedUpdate_type)
+    {
+		point = Camera.main.ScreenToWorldPoint(new Vector2(Input.mousePosition.x, Input.mousePosition.y));
+		if (Input.GetMouseButton(0))
+		{
+			if (Vector2.Distance(point,Player.transform.position)<1f)
+            {
+				Debug.Log("asdf");
+			}
+        }
+		
+		switch (FixedUpdate_type)
         {
             case 1:
                 Damage_UI_FX.GetComponent<SpriteRenderer>().color = new Color(1, 1, 1, (((float)Delay * 6f) / 255f));

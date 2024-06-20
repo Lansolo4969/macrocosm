@@ -12,7 +12,6 @@ public class EFT_controller : MonoBehaviour
     public GameObject EFT_2;
     public GameObject EFT_3;
 
-    int Delay;
     // Start is called before the first frame update
     void Start()
     {
@@ -26,11 +25,9 @@ public class EFT_controller : MonoBehaviour
 
             case 1:
                 EFT_2.SetActive(true);
-                Delay = 50;
                 break;
             case 2:
                 EFT_3.SetActive(true);//여기에 무언가 문제가 있다				
-				Delay = 30;
                 break;
         }
     }
@@ -38,20 +35,7 @@ public class EFT_controller : MonoBehaviour
     // Update is called once per frame
     void FixedUpdate()
     {
-        switch (type)
-        {
-            case 1:
-            case 2:
-                if (Delay == 0)
-                {
-                    Destroy(gameObject);
-                }
-                else
-                {
-                    Delay--;
-                }
-                break;
-        }
+       
     }
     
 }

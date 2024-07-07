@@ -29,13 +29,20 @@ public class Player_UI_controller : MonoBehaviour
     // Update is called once per frame
     void FixedUpdate()
     {
-		point = Camera.main.ScreenToWorldPoint(new Vector2(Input.mousePosition.x, Input.mousePosition.y));
+        if (!Input.GetMouseButton(0))
+        {
+            if (Vector2.Distance(point, Player.transform.position) < 1f)
+            {
+                Debug.Log("ssssssssssssssssssssssssssssssssssssssssssssst");
+            }
+        }
+        point = Camera.main.ScreenToWorldPoint(new Vector2(Input.mousePosition.x, Input.mousePosition.y));
 		if (Input.GetMouseButton(0))
 		{
 			if (Vector2.Distance(point,Player.transform.position)<1f)
             {
 				Debug.Log("asdf");
-			}
+			}           
         }
 		
 		switch (FixedUpdate_type)

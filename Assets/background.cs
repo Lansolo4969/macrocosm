@@ -63,7 +63,7 @@ public class background : MonoBehaviour
     {
         //transform.Translate(0, -parents.GetComponent<background_dir>().Y_speed, 0);
         transform.position = new Vector3(transform.position.x, transform.position.y - (parents.GetComponent<background_dir>().Yspeed / (Distance*3)), 3 - Distance); 
-        if(transform.position.y <= -13)
+        if(transform.position.y <= Camera.main.transform.position.y - 14)
         {
             Destroy(this.gameObject);
 		}

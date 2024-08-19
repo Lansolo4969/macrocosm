@@ -376,6 +376,7 @@ public class Enemy_controller : MonoBehaviour
                     }        
                 }     
             }
+            Player_UI_controller.score += 100;
             Destroy(gameObject);
                 break;
         }

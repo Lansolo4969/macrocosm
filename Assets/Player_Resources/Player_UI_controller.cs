@@ -11,7 +11,10 @@ public class Player_UI_controller : MonoBehaviour
     int Delay;
     public GameObject Player;
     public GameObject HP_UI;
-    Vector2 point;
+    public GameObject score_UI;
+    public static int score;
+    public Text score_text;
+
     //public GameObject Player;
     // Start is called before the first frame update
     void Start()
@@ -28,24 +31,8 @@ public class Player_UI_controller : MonoBehaviour
 
     // Update is called once per frame
     void FixedUpdate()
-    {
-        if (!Input.GetMouseButton(0))
-        {
-            if (Vector2.Distance(point, Player.transform.position) < 1f)
-            {
-                Debug.Log("ssssssssssssssssssssssssssssssssssssssssssssst");
-            }
-        }
-        point = Camera.main.ScreenToWorldPoint(new Vector2(Input.mousePosition.x, Input.mousePosition.y));
-		if (Input.GetMouseButton(0))
-		{
-			if (Vector2.Distance(point,Player.transform.position)<1f)
-            {
-				Debug.Log("asdf");
-			}           
-        }
-		
-		switch (FixedUpdate_type)
+    {       
+        switch (FixedUpdate_type)
         {
             case 1:
                 Damage_UI_FX.GetComponent<SpriteRenderer>().color = new Color(1, 1, 1, (((float)Delay * 6f) / 255f));
@@ -57,7 +44,7 @@ public class Player_UI_controller : MonoBehaviour
                     Camera.main.transform.position = new Vector3(Random_X, 0, -10);                    
                 }                
                 else if(Delay == 0)
-                {
+                { 
                     Time.timeScale = 1f;
                     FixedUpdate_type = 0;
                     if(player_contraller.MovingMan == 3)
@@ -69,7 +56,13 @@ public class Player_UI_controller : MonoBehaviour
                 }               
                 Delay--;
                 break;  
-        }    
+        }
+        score++;
+        score_text.text = "score:" + score.ToString();
+        if(Player_HP < 1)
+        {
+            Time.timeScale = 0;
+        }
     }
 
     public void Takes_Player_Damage(int Demage_Level, int Demage_Type, Vector3 Demage_pos)

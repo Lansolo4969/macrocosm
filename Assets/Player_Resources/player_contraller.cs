@@ -36,7 +36,7 @@ public class player_contraller : MonoBehaviour
     // Update is called once per frame
     void FixedUpdate()
     {
-        gameObject.GetComponent<CircleCollider2D>().enabled = !invincibility;
+        //gameObject.GetComponent<CircleCollider2D>().enabled = !invincibility;
         point = Camera.main.ScreenToWorldPoint(new Vector3(Input.mousePosition.x, Input.mousePosition.y, 0));
         MouseToPlayerDistance = Vector2.Distance(point, this.gameObject.transform.position);
         //Debug.Log(point.x - this.transform.position.x);
@@ -141,13 +141,45 @@ public class player_contraller : MonoBehaviour
             {
                 Delay++;
                 this.transform.Translate(((OriginalTargetVector.x - OriginalVector.x)/120)*Delay, ((OriginalTargetVector.y - OriginalVector.y)/120)*Delay,0);
-                //15! = 120이므로 딜레이 값대로 더하면 값은 같아진다.                
-			} 
-		}else if(MovingMan == 2)//일반대쉬
-        {
-            MovingMan = 0;//임시
+				//1부터 15까지 더한값 = 120이므로 딜레이 값대로 더하면 값은 같아진다.                
+			}
 		}
-        else if(MovingMan == 3)
+		else if(MovingMan == 2)//일반대쉬
+        {			
+			if (Delay == 0)
+			{
+				invincibility = true;
+				OriginalTargetVector = point;
+				player_ani.GetComponent<TrailRenderer>().enabled = true;
+				player_ani.GetComponent<TrailRenderer>().time = 0.5f;
+			}
+
+			if (Delay == 8)
+			{
+                //dir.GetComponent<FX_controller>().FX_summon(9, 1, 9, this.transform.position);
+
+                /*
+				GameObject collision = Instantiate(Damage_Collider);
+				collision.transform.position = transform.position;
+				collision.transform.localScale = new Vector3(1.5f, 1, 0);
+				collision.GetComponent<Collision_Decision_Controller>().type = 2;
+				collision.GetComponent<Collision_Decision_Controller>().Damage = 15;
+				collision.GetComponent<Collision_Decision_Controller>().parents = this.gameObject;
+
+				//dir.GetComponent<FX_controller>().EFT_summon(1, 1, 1, gameObject, transform.position);
+                */
+
+				MovingMan = 0;
+				move_type = 0;
+			}
+			else
+			{
+				Delay++;
+				this.transform.Translate(((OriginalTargetVector.x - OriginalVector.x) / 36) * Delay, ((OriginalTargetVector.y - OriginalVector.y) / 36) * Delay, 0);
+				//1부터 15까지 더한값 = 120이므로 딜레이 값대로 더하면 값은 같아진다.                
+			}
+		}
+        else if(MovingMan == 3)//탄환에 피격후 밀려나는 상태
         {
             this.transform.Translate(-((Bullet_Transform_saved.x - OriginalVector.x) / 15), -((Bullet_Transform_saved.y - OriginalVector.y) / 15), 0);
         }

@@ -7,10 +7,10 @@ public class EFT_controller : MonoBehaviour
     ParticleSystem ps;
     public int type;
 
-    public GameObject EFT_1;
-    public GameObject EFT_1_1;
-    public GameObject EFT_2;
-    public GameObject EFT_3;
+    public GameObject EFT_Charging;
+    public GameObject EFT_Charging_start;
+    public GameObject EFT_TouchAction_2;
+    public GameObject EFT_Bullet_End;
     int Delay;
 
     // Start is called before the first frame update
@@ -20,16 +20,16 @@ public class EFT_controller : MonoBehaviour
         switch(type)
         {
             case 0:
-                EFT_1.SetActive(true);
-                EFT_1_1.SetActive(true);
+				EFT_Charging.SetActive(true);
+				EFT_Charging_start.SetActive(true);
                 Delay = 256256;
                 break;
             case 1:
-                EFT_2.SetActive(true);
+				EFT_TouchAction_2.SetActive(true);
                 Delay = 50;
                 break;
             case 2:
-                EFT_3.SetActive(true);//여기에 무언가 문제가 있다 
+				EFT_Bullet_End.SetActive(true);//여기에 무언가 문제가 있다 
                 Delay = 30;				
                 break;
         }
@@ -38,7 +38,14 @@ public class EFT_controller : MonoBehaviour
     // Update is called once per frame
     void FixedUpdate()
     {
-        if (Delay == 0)
+		switch (type)
+		{
+			case 0:
+				transform.rotation = Quaternion.identity;
+				break;			
+		}
+
+		if (Delay == 0)
         {
             Destroy(gameObject);
 		}else

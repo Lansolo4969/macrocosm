@@ -1,6 +1,7 @@
 ﻿using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using static UnityEngine.UI.Image;
 
 public class player_contraller : MonoBehaviour
 {
@@ -18,12 +19,14 @@ public class player_contraller : MonoBehaviour
     int speed;
     Vector3 OriginalVector;
     Vector3 OriginalTargetVector;
-    GameObject dir;
+    float OriginalDistance;
+	GameObject dir;
 
     Vector3 Bullet_Transform_saved;
+    Vector2 dtn;
 
-    // Start is called before the first frame update
-    void Start()
+	// Start is called before the first frame update
+	void Start()
     {
         invincibility = false;
         MovingMan = 0;
@@ -36,20 +39,23 @@ public class player_contraller : MonoBehaviour
     // Update is called once per frame
     void FixedUpdate()
     {
-        //gameObject.GetComponent<CircleCollider2D>().enabled = !invincibility;
-        point = Camera.main.ScreenToWorldPoint(new Vector3(Input.mousePosition.x, Input.mousePosition.y, 0));
+		//gameObject.GetComponent<CircleCollider2D>().enabled = !invincibility;
+		point = Camera.main.ScreenToWorldPoint(new Vector3(Input.mousePosition.x, Input.mousePosition.y, 0));
         MouseToPlayerDistance = Vector2.Distance(point, this.gameObject.transform.position);
-        //Debug.Log(point.x - this.transform.position.x);
-        //Debug.Log(point.y - this.transform.position.y);
-        if (MovingMan == 0)
+		dtn = new Vector2(point.x - this.transform.position.x, point.y - this.transform.position.y);
+		//Debug.Log(point.x - this.transform.position.x);
+		//Debug.Log(point.y - this.transform.position.y);
+		if (MovingMan == 0)
         {
-            if (Input.GetMouseButton(0))//클릭 시=====================================================================================================================================
+			transform.rotation = Quaternion.AngleAxis(Mathf.Atan2(dtn.y, dtn.x) * Mathf.Rad2Deg, Vector3.forward);
+			if (Input.GetMouseButton(0))//클릭 시=====================================================================================================================================
             {
                 if (move_type == 0)
                 {
                     if (MouseToPlayerDistance < 0.8)//플레이어 근처
-                    {
-                        this.transform.Translate((point.x - this.transform.position.x) / speed, (point.y - this.transform.position.y) / speed, 0);
+                    {						
+						this.transform.Translate(MouseToPlayerDistance/speed, 0, 0);
+						//this.transform.Translate((point.x - this.transform.position.x) / speed, (point.y - this.transform.position.y) / speed, 0);
                         move_type = 1;
                     }
                     else//플레이어와 멀리 있
@@ -60,7 +66,8 @@ public class player_contraller : MonoBehaviour
                 }
                 else if (move_type == 1)
                 {
-                    this.transform.Translate((point.x - this.transform.position.x) / speed, (point.y - this.transform.position.y) / speed, 0);
+					this.transform.Translate(MouseToPlayerDistance / speed, 0, 0);
+					//this.transform.Translate((point.x - this.transform.position.x) / speed, (point.y - this.transform.position.y) / speed, 0);
                 }
                 else if (move_type == 3)//홀드 인식 완
                 {
@@ -118,7 +125,10 @@ public class player_contraller : MonoBehaviour
                 OriginalTargetVector = point;
                 player_ani.GetComponent<TrailRenderer>().enabled = true;
                 player_ani.GetComponent<TrailRenderer>().time = 0.5f;
-            }
+
+				dir.GetComponent<FX_controller>().FX_summon(7, 1, 1, this.transform.position);
+				dir.GetComponent<FX_controller>().FX_summon(5, 1, 1, this.transform.position);
+			}
 
             if(Delay == 15)
             {
@@ -140,7 +150,8 @@ public class player_contraller : MonoBehaviour
             else
             {
                 Delay++;
-                this.transform.Translate(((OriginalTargetVector.x - OriginalVector.x)/120)*Delay, ((OriginalTargetVector.y - OriginalVector.y)/120)*Delay,0);
+                OriginalDistance = Vector2.Distance(OriginalTargetVector,OriginalVector);                
+				this.transform.Translate((OriginalDistance/120)*Delay,0 ,0);
 				//1부터 15까지 더한값 = 120이므로 딜레이 값대로 더하면 값은 같아진다.                
 			}
 		}
@@ -152,6 +163,9 @@ public class player_contraller : MonoBehaviour
 				OriginalTargetVector = point;
 				player_ani.GetComponent<TrailRenderer>().enabled = true;
 				player_ani.GetComponent<TrailRenderer>().time = 0.5f;
+
+				dir.GetComponent<FX_controller>().FX_summon(7, 1, 1, this.transform.position);
+				dir.GetComponent<FX_controller>().FX_summon(5, 1, 1, this.transform.position);
 			}
 
 			if (Delay == 8)
@@ -175,8 +189,9 @@ public class player_contraller : MonoBehaviour
 			else
 			{
 				Delay++;
-				this.transform.Translate(((OriginalTargetVector.x - OriginalVector.x) / 36) * Delay, ((OriginalTargetVector.y - OriginalVector.y) / 36) * Delay, 0);
-				//1부터 15까지 더한값 = 120이므로 딜레이 값대로 더하면 값은 같아진다.                
+				OriginalDistance = Vector2.Distance(OriginalTargetVector, OriginalVector);
+				this.transform.Translate((OriginalDistance / 36) * Delay, 0, 0);
+				//1부터 8까지 더한값 = 36이므로 딜레이 값대로 더하면 값은 같아진다.                
 			}
 		}
         else if(MovingMan == 3)//탄환에 피격후 밀려나는 상태

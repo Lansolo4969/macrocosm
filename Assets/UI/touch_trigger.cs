@@ -35,7 +35,12 @@ public class touch_trigger : MonoBehaviour
         Delay = 0;
         Start_Delay = 0;
         st = 0;
-    }
+
+
+		dir.SetActive(true);//*****************************************시작 애니메이션 스킵!!!
+		player.GetComponent<player_contraller>().enabled = true;
+		st = 2;
+	}
 
     // Update is called once per frame
     void FixedUpdate()
@@ -178,9 +183,8 @@ public class touch_trigger : MonoBehaviour
                     player_contraller.Delay = 0;
 
                     //Debug.Log("작동");
-                    dir.GetComponent<FX_controller>().FX_summon(7, 1, 1,player.transform.position);
-                    //dir.GetComponent<FX_controller>().FX_summon(6, 1, 1, player.transform.position);
-                    dir.GetComponent<FX_controller>().FX_summon(5, 1, 1, player.transform.position);
+                    //dir.GetComponent<FX_controller>().FX_summon(7, 1, 1,player.transform.position);
+                    //dir.GetComponent<FX_controller>().FX_summon(5, 1, 1, player.transform.position);
                 }  
                 Delay = 0;
             }           

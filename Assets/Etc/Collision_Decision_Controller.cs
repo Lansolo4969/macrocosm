@@ -20,7 +20,7 @@ public class Collision_Decision_Controller : MonoBehaviour
     {
         switch (type)
         {
-            case 2://광역공격
+            case 2://광역공격 (맞는쪽에서 충돌판정 진행
                 Destroy(gameObject);  
                 break;
         }
@@ -34,11 +34,11 @@ public class Collision_Decision_Controller : MonoBehaviour
                 //Debug.Log(parents.name);
                 if (parents.name == "Enemy_Bullet(Clone)")
                 {
-                    if (OtherCollision.gameObject.tag == "Player")
+                    if (OtherCollision.gameObject.tag == "Player_ani")
                     {
-                        gameObject.GetComponent<CircleCollider2D>().enabled = false;
-                        Dir.GetComponent<Player_UI_controller>().Takes_Player_Damage(Damage, 0, transform.position);
-                        parents.GetComponent<Enemy_Bullet_controller>().Collision();
+                        gameObject.GetComponent<CircleCollider2D>().enabled = false;//이 오브젝트의 충돌판정 삭제
+                        Dir.GetComponent<Player_UI_controller>().Takes_Player_Damage(Damage, 0, transform.position);//Damage만큼 체력피해
+                        parents.GetComponent<Enemy_Bullet_controller>().Collision();//총알 파괴
                     }
                 }
                 else if (parents.name == "Player_Bullet(Clone)") 

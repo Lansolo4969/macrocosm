@@ -64,7 +64,7 @@ public class Enemy_ani_controller : MonoBehaviour
                 Take_Enemy_Damage(collision_script.Damage, 1, OtherCollision.gameObject.transform.position);
 			}              
         }
-        if(OtherCollision.gameObject.tag == "Player")
+        if(OtherCollision.gameObject.tag == "Player_ani")
         {
             Take_Enemy_Damage(10, 1, OtherCollision.gameObject.transform.position);
             dir.GetComponent<Player_UI_controller>().Takes_Player_Damage(5, 0, transform.position);

@@ -7,6 +7,7 @@ TagManager:
   - Dir
   - Enemy
   - Collision
+  - Player_ani
   layers:
   - Default
   - TransparentFX

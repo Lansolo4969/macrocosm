@@ -196,7 +196,7 @@ public class player_contraller : MonoBehaviour
 		}
         else if(MovingMan == 3)//탄환에 피격후 밀려나는 상태
         {
-            this.transform.Translate(-((Bullet_Transform_saved.x - OriginalVector.x) / 15), -((Bullet_Transform_saved.y - OriginalVector.y) / 15), 0);
+            transform.Translate(new Vector3(-((Bullet_Transform_saved.x - OriginalVector.x) / 15), -((Bullet_Transform_saved.y - OriginalVector.y) / 15), 0), Space.World);
         }
         //Debug.Log(MovingMan);       
     } 

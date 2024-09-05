@@ -15,9 +15,9 @@ public class Player_UI_controller : MonoBehaviour
     public static int score;
     public Text score_text;
 
-    //public GameObject Player;
-    // Start is called before the first frame update
-    void Start()
+	//public GameObject Player;
+	// Start is called before the first frame update
+	void Start()
     {
         Player_HP = 20;
         FixedUpdate_type = 0;
@@ -31,10 +31,10 @@ public class Player_UI_controller : MonoBehaviour
 
     // Update is called once per frame
     void FixedUpdate()
-    {       
+    {     
         switch (FixedUpdate_type)
         {
-            case 1:
+            case 1://데미지 받음
                 Damage_UI_FX.GetComponent<SpriteRenderer>().color = new Color(1, 1, 1, (((float)Delay * 6f) / 255f));
                 if (Delay > 19)
                 {

@@ -12,7 +12,7 @@ public class player_contraller : MonoBehaviour
     public static int MovingMan;
 
     public GameObject player_ani;
-    public GameObject Damage_Collider;    
+    public GameObject GiveDamage_Collider;    
 
     float MouseToPlayerDistance;
     float Tv;
@@ -135,7 +135,7 @@ public class player_contraller : MonoBehaviour
                 //dir.GetComponent<FX_controller>().FX_summon(9, 1, 9, this.transform.position);
                
 
-                GameObject collision = Instantiate(Damage_Collider);
+                GameObject collision = Instantiate(GiveDamage_Collider);
                 collision.transform.position = transform.position;
                 collision.transform.localScale = new Vector3(1.5f,1,0);
                 collision.GetComponent<Collision_Decision_Controller>().type = 2;

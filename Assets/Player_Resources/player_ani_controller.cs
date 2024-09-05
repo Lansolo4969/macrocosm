@@ -1,5 +1,6 @@
 ﻿using System.Collections;
 using System.Collections.Generic;
+//여기에 대체 왜 유니티 드로잉 엔진이 자동생성 돼서 괴롭히냐고
 using UnityEngine;
 
 public class player_ani_controller : MonoBehaviour
@@ -14,19 +15,57 @@ public class player_ani_controller : MonoBehaviour
      
     GameObject Target_Prefab;
     Vector2 Target_Prefab_Pos;
-    // Start is called before the first frame update
-    void Start()
+
+    CircleCollider2D Player_Collider;
+
+	private Vector3 PreviousPosition;//한 프레임 이전의 위치
+	public float MoveSpeed;
+    public float PreviousSpeed;
+
+    public float ChangeSpeed;
+	// Start is called before the first frame update
+	void Start()
     {
         number = 0;
         Delay = 10;
         Light_Color = Light.GetComponent<SpriteRenderer>();
         animator = GetComponent<Animator>();
-    }
+		PreviousPosition = gameObject.transform.position;
+		PreviousSpeed = MoveSpeed;
+
+        //Player_Collider = this.GetComponent<CircleCollider2D>();
+	}
 
     // Update is called once per frame
     void FixedUpdate()
     {
-        Light_Color.color = new Color(this.GetComponent<SpriteRenderer>().color.r, this.GetComponent<SpriteRenderer>().color.b, this.GetComponent<SpriteRenderer>().color.g,0.3f);
+		MoveSpeed = Vector2.Distance(PreviousPosition, transform.position);
+		//Debug.Log(MoveSpeed);
+		
+		switch (player_contraller.MovingMan)
+        {
+            case 0:
+            case 3:
+
+				ChangeSpeed = Mathf.Clamp((MoveSpeed - PreviousSpeed)*2, -0.1f, 0.8f);
+				this.transform.localScale += new Vector3(ChangeSpeed, 0);
+				this.transform.localScale += new Vector3((1 - this.transform.localScale.x) / 15, 0);
+
+				break;
+			case 1:
+            case 2:
+
+				ChangeSpeed = Mathf.Clamp((MoveSpeed - PreviousSpeed)*10, -0.2f, 0.4f);
+				this.transform.localScale += new Vector3(ChangeSpeed, 0);
+				this.transform.localScale += new Vector3((1 - this.transform.localScale.x) / 4, 0);
+
+				break;
+		}		      
+
+		PreviousPosition = gameObject.transform.position;
+        PreviousSpeed = MoveSpeed;
+
+		Light_Color.color = new Color(this.GetComponent<SpriteRenderer>().color.r, this.GetComponent<SpriteRenderer>().color.b, this.GetComponent<SpriteRenderer>().color.g,0.3f);
         if(Delay == 0)
         {
             FindClosestPrefab("Enemy");

@@ -23,8 +23,10 @@ public class Player_UI_controller : MonoBehaviour
         FixedUpdate_type = 0;
         HP_UI.GetComponent<Slider>().maxValue = Player_HP;
         HP_UI.GetComponent<Slider>().value = Player_HP;
+        HP_UI.GetComponent<Slider>().interactable = false;
 
-        float aspectRatio = Camera.main.orthographicSize * 2 * ((float)Screen.width / Screen.height);
+
+		float aspectRatio = Camera.main.orthographicSize * 2 * ((float)Screen.width / Screen.height);
         Debug.Log(Camera.main.orthographicSize * 2 * ((float)Screen.width / Screen.height));
         //HP_UI.GetComponent<RectTransform>().anchoredPosition = new Vector2(5.619296f - aspectRatio - 193.8556f,-387.548f);
     }

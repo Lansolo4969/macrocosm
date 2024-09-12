@@ -8,7 +8,10 @@ public class player_ani_controller : MonoBehaviour
     Animator animator;
     public GameObject Light;
     SpriteRenderer Light_Color;
-    int Delay;
+    public GameObject Light_FX;
+    ParticleSystem Light_FX_ParticleSystem;
+
+	int Delay;
     int number;
 
     public GameObject Player_Bullet;
@@ -33,7 +36,8 @@ public class player_ani_controller : MonoBehaviour
 		PreviousPosition = gameObject.transform.position;
 		PreviousSpeed = MoveSpeed;
 
-        //Player_Collider = this.GetComponent<CircleCollider2D>();
+		Light_FX_ParticleSystem = Light_FX.GetComponent<ParticleSystem>();
+		//Player_Collider = this.GetComponent<CircleCollider2D>();
 	}
 
     // Update is called once per frame
@@ -66,7 +70,19 @@ public class player_ani_controller : MonoBehaviour
         PreviousSpeed = MoveSpeed;
 
 		Light_Color.color = new Color(this.GetComponent<SpriteRenderer>().color.r, this.GetComponent<SpriteRenderer>().color.b, this.GetComponent<SpriteRenderer>().color.g,0.3f);
-        if(Delay == 0)
+        var mainModule = Light_FX_ParticleSystem.main;
+        if(player_contraller.MovingMan == 3)//피격시
+        {
+            mainModule.startLifetime = 5;
+        }else{
+
+            mainModule.startLifetime = 0.8f;
+        }
+
+		mainModule.startColor = this.GetComponent<SpriteRenderer>().color;
+
+
+		if (Delay == 0)
         {
             FindClosestPrefab("Enemy");
             if (Target_Prefab != null)
@@ -94,6 +110,7 @@ public class player_ani_controller : MonoBehaviour
 		}
     }
 
+   
     public void InvincibilityTime_end()
     {
         if (player_contraller.MovingMan != 1)

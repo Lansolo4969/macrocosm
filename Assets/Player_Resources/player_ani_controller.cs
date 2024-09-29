@@ -64,7 +64,7 @@ public class player_ani_controller : MonoBehaviour
 				this.transform.localScale += new Vector3((1 - this.transform.localScale.x) / 4, 0);
 
 				break;
-		}		      
+		}      
 
 		PreviousPosition = gameObject.transform.position;
         PreviousSpeed = MoveSpeed;

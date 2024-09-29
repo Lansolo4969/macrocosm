@@ -11,7 +11,7 @@ public class Player_Starlight_point : MonoBehaviour
     }
 
     // Update is called once per frame
-    void Update()
+    void FixedUpdate()
     {
         
     }

@@ -1,0 +1,448 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+/// <summary>
+/// 바이러스 적의 이동과 행동 패턴. 모든 타이밍은 FixedUpdate 프레임 수 기준이다.
+/// </summary>
+public class EnemyController : PooledBehaviour
+{
+    // 행동 패턴. 1, 2는 애니메이터의 "Pattern" 파라미터 값과 같다.
+    const int PatternEnter = -1;          // 화면 위에서 진입
+    const int PatternWander = 0;          // 무작위 지점으로 이동
+    const int PatternAttackSingle = 1;    // 조준 후 탄환 1발
+    const int PatternAttackSpread = 2;    // 조준 후 탄환 3갈래
+    const int PatternComboFollower = 3;   // 콤보: 주체에게 모이는 중
+    const int PatternComboLeader = 4;     // 콤보: 주체로서 돌격
+    const int PatternIdle = -100;         // 대기(콤보 주체가 끌고 다님)
+    const int PatternWarded = -999;       // 공격 후 자세 고정
+
+    const int WaitForever = 99999;
+    const int MaxHp = 40;
+    const int KillScore = 100;
+    const int ComboSize = 4;
+    const int ComboGatherFrames = 120;    // 콤보 대상이 모일 때까지 기다리는 시간
+    const int ComboRounds = 9;
+    const float SpawnY = 6.5f;
+    const float SpawnRangeX = 2.5f;
+
+    static readonly int PatternParam = Animator.StringToHash("Pattern");
+
+    /// <summary>현재 살아 있는 적 전체. 태그 검색 대신 이 목록을 쓴다.</summary>
+    public static readonly List<EnemyController> Active = new List<EnemyController>(64);
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void ResetStatics()
+    {
+        Active.Clear();
+    }
+
+    [SerializeField] Animator animator;
+
+    /// <summary>스프라이트/콜라이더가 붙은 자식. 조준 대상 위치로 쓴다.</summary>
+    public Transform Body { get; private set; }
+    public int Hp { get; set; }
+
+    Transform tf;
+    Transform playerTf;
+    EnemyAnimController anim;
+
+    int degree;           // 적 등급(현재는 1뿐)
+    int pattern;
+    int delay;            // 현재 패턴의 남은 프레임. 0이 되면 다음 패턴을 고른다
+    int speed;            // 이동에 걸리는 프레임 수(짝수)
+    float facing;         // Z 회전 각도
+
+    // 가속 후 감속하는 이동: 프레임마다 moveStep이 1씩 늘다가 절반 지점부터 줄어든다
+    Vector3 moveVector;
+    float moveStep;
+    float moveStepDelta;
+    float moveStepTotal;
+
+    // 위아래로 둥실거리는 움직임
+    int bob;
+    int bobDelta;
+    int bobLimit;
+    int bobDivisor;
+
+    // 콤보
+    readonly EnemyController[] comboMembers = new EnemyController[ComboSize];
+    readonly int[] comboMemberIds = new int[ComboSize];
+    readonly float[] comboDistances = new float[ComboSize];
+    int comboRoundsLeft;
+
+    int spawnId;          // 풀에서 재사용될 때마다 바뀐다. 오래된 참조를 가려내는 데 쓴다
+    bool dead;
+
+    void Awake()
+    {
+        tf = transform;
+        Body = animator.transform;
+        anim = animator.GetComponent<EnemyAnimController>();
+    }
+
+    void OnDisable()
+    {
+        Active.Remove(this);
+    }
+
+    /// <summary>풀에서 꺼낸 직후 호출한다. 화면 위쪽에서 등장한다.</summary>
+    public void Init()
+    {
+        if (playerTf == null)
+        {
+            playerTf = PlayerController.Instance.transform;
+        }
+
+        spawnId++;
+        dead = false;
+        tf.SetPositionAndRotation(
+            new Vector3(Random.Range(-SpawnRangeX, SpawnRangeX), SpawnY, 0f), Quaternion.identity);
+
+        degree = 1;
+        Hp = MaxHp;
+        facing = 0f;
+        delay = 0;
+        bob = 0;
+        bobDelta = 1;
+        ClearCombo();
+        anim.ResetState();
+
+        Active.Add(this);
+        StartPattern(PatternEnter);
+    }
+
+    void FixedUpdate()
+    {
+        if (delay == 0)
+        {
+            ChooseNextPattern();
+        }
+        else
+        {
+            switch (pattern)
+            {
+                case PatternEnter:
+                case PatternWander:
+                    StepMove();
+                    break;
+
+                case PatternAttackSingle: // 공격 시 플레이어를 바라본다
+                case PatternAttackSpread:
+                    Vector3 target = playerTf.position;
+                    Vector3 position = tf.position;
+                    facing = Mathf.Atan2(target.y - position.y, target.x - position.x) * Mathf.Rad2Deg + 90f;
+                    break;
+
+                case PatternComboFollower: // 콤보 주체의 위치로 이동한 뒤 멈춘다
+                    StepMove();
+                    if (delay == 1)
+                    {
+                        delay = WaitForever;
+                        pattern = PatternIdle;
+                    }
+                    break;
+
+                case PatternComboLeader:
+                    if (UpdateComboLeader()) return; // 콤보가 끝난 프레임은 여기서 마친다
+                    break;
+            }
+            delay--;
+        }
+
+        tf.rotation = Quaternion.AngleAxis(facing, Vector3.forward);
+
+        bob += bobDelta;
+        if (bob == bobLimit || bob == -bobLimit)
+        {
+            bobDelta *= -1;
+        }
+        tf.Translate(0f, (float)bob / bobDivisor, 0f);
+    }
+
+    void ChooseNextPattern()
+    {
+        int roll = Random.Range(1, 21);
+        if (roll < 4)
+        {
+            StartPattern(PatternAttackSingle);
+        }
+        else if (roll < 6)
+        {
+            StartPattern(PatternAttackSpread);
+        }
+        else if (roll == 20)
+        {
+            delay = 1; // 콤보 대상을 못 찾으면 한 프레임 뒤 다시 고른다
+            StartPattern(PatternComboFollower); // 콤보타임!
+        }
+        else
+        {
+            StartPattern(PatternWander);
+        }
+    }
+
+    void StartPattern(int type)
+    {
+        switch (type)
+        {
+            case PatternEnter:
+                speed = RandomEven(60, 111);
+                BeginMove(new Vector3(Random.Range(-2.7f, 2.7f), Random.Range(2f, 3.7f), 0f));
+                bobLimit = 30;
+                bobDivisor = 800;
+                break;
+
+            case PatternWander:
+                speed = RandomEven(60, 111);
+                BeginMove(new Vector3(Random.Range(-2.7f, 2.7f), Random.Range(-1f, 3.7f), 0f));
+                bobLimit = 30;
+                bobDivisor = 800;
+                break;
+
+            case PatternAttackSingle:
+            case PatternAttackSpread:
+                delay = WaitForever; // 애니메이션 이벤트(Ani_End)가 끝낸다
+                bob = 0;
+                bobLimit = 20;
+                bobDivisor = 1800;
+                animator.SetInteger(PatternParam, type);
+                break;
+
+            case PatternComboFollower:
+                pattern = PatternComboFollower; // 대상 검색에서 자신이 빠지도록 먼저 바꾼다
+                if (!FindComboMembers())
+                {
+                    pattern = PatternIdle;
+                    return; // 불만족 시 리턴
+                }
+
+                for (int i = 0; i < ComboSize; i++)
+                {
+                    comboMembers[i].JoinCombo(this);
+                }
+
+                type = PatternComboLeader;
+                speed = RandomEven(30, 61);
+                BeginMove(new Vector3(Random.Range(-2.7f, 2.7f), Random.Range(-3.7f, 0.5f), 0f));
+                delay += ComboGatherFrames; // 콤보 받은 애들이 본인에게 올 때까지 기다리기
+                bobLimit = 40;
+                bobDivisor = 1000;
+                comboRoundsLeft = ComboRounds;
+                break;
+        }
+        pattern = type;
+    }
+
+    // 콤보 주체: 돌격을 반복하며 대상들을 끌고 다닌다. 콤보가 끝났으면 true.
+    bool UpdateComboLeader()
+    {
+        if (delay < speed - 1)
+        {
+            StepMove();
+
+            Vector3 position = tf.position;
+            for (int i = 0; i < ComboSize; i++)
+            {
+                if (!IsMemberAlive(i)) continue;
+
+                Transform memberTf = comboMembers[i].tf;
+                Vector3 memberPosition = memberTf.position;
+                float divisor = 7 * (i + 1); // 가까운 순서대로 빨리 끌려온다
+                memberTf.Translate(
+                    (position.x - memberPosition.x) / divisor,
+                    (position.y - memberPosition.y) / divisor,
+                    0f);
+            }
+        }
+
+        if (delay == 1)
+        {
+            comboRoundsLeft--;
+            if (comboRoundsLeft == 0) // 8번 반복 뒤 끝내기
+            {
+                delay = 0;
+                FreeComboMembers();
+                return true;
+            }
+
+            speed = RandomEven(30, 61);
+            BeginMove(new Vector3(Random.Range(-2.7f, 2.7f), Random.Range(-3.7f, 0.5f), 0f));
+        }
+        return false;
+    }
+
+    // speed 프레임에 걸쳐 target까지 이동하도록 준비한다
+    void BeginMove(Vector3 target)
+    {
+        Vector3 position = tf.position;
+        moveVector = new Vector3(target.x - position.x, target.y - position.y, 0f);
+        delay = speed - 1;
+        moveStepDelta = 1f;
+        moveStep = 0f;
+
+        int half = speed / 2;
+        moveStepTotal = half * (1 + half) - half;
+    }
+
+    void StepMove()
+    {
+        moveStep += moveStepDelta;
+        tf.Translate(
+            (moveVector.x / moveStepTotal) * moveStep,
+            (moveVector.y / moveStepTotal) * moveStep,
+            0f);
+
+        if (moveStep == speed / 2)
+        {
+            moveStepDelta *= -1f;
+        }
+    }
+
+    // [min, maxExclusive) 범위의 짝수
+    static int RandomEven(int min, int maxExclusive)
+    {
+        int value = Random.Range(min, maxExclusive);
+        while (value % 2 != 0)
+        {
+            value = Random.Range(min, maxExclusive);
+        }
+        return value;
+    }
+
+    // ---- 콤보 ----
+
+    // 가까운 순서로, 돌아다니는 중인 1등급 적 4마리를 고른다. 다 채우면 true.
+    bool FindComboMembers()
+    {
+        ClearCombo();
+        if (Active.Count < ComboSize) return false;
+
+        Vector3 position = tf.position;
+        int found = 0;
+
+        for (int i = 0; i < Active.Count; i++)
+        {
+            EnemyController other = Active[i];
+            if (other.degree != 1 || other.pattern != PatternWander) continue;
+
+            float distance = (other.Body.position - position).sqrMagnitude;
+
+            // 거리순으로 정렬된 상위 4개에 끼워 넣는다
+            int slot = found < ComboSize ? found : ComboSize - 1;
+            if (found == ComboSize && distance >= comboDistances[slot]) continue;
+
+            while (slot > 0 && comboDistances[slot - 1] > distance)
+            {
+                comboMembers[slot] = comboMembers[slot - 1];
+                comboDistances[slot] = comboDistances[slot - 1];
+                slot--;
+            }
+            comboMembers[slot] = other;
+            comboDistances[slot] = distance;
+            if (found < ComboSize) found++;
+        }
+
+        if (found < ComboSize)
+        {
+            ClearCombo();
+            return false;
+        }
+
+        for (int i = 0; i < ComboSize; i++)
+        {
+            comboMemberIds[i] = comboMembers[i].spawnId;
+        }
+        return true;
+    }
+
+    // 콤보 대상이 됨: 주체의 위치로 모인다
+    void JoinCombo(EnemyController leader)
+    {
+        bob = 0;
+        bobDelta = 0; // 둥실거림을 잠시 멈춘다. 풀려날 때 반드시 되돌린다
+
+        speed = RandomEven(50, 111);
+        BeginMove(leader.tf.position);
+        pattern = PatternComboFollower;
+    }
+
+    // 죽었거나 풀에서 다른 적으로 재사용된 대상은 건드리지 않는다
+    bool IsMemberAlive(int index)
+    {
+        EnemyController member = comboMembers[index];
+        return member != null && !member.IsReleased && member.spawnId == comboMemberIds[index];
+    }
+
+    void FreeComboMembers()
+    {
+        for (int i = 0; i < ComboSize; i++)
+        {
+            if (!IsMemberAlive(i)) continue;
+            comboMembers[i].delay = 0;
+            comboMembers[i].bobDelta = 1;
+        }
+    }
+
+    void ClearCombo()
+    {
+        for (int i = 0; i < ComboSize; i++)
+        {
+            comboMembers[i] = null;
+        }
+    }
+
+    // ---- EnemyAnimController에서 호출 ----
+
+    /// <summary>행동을 멈추고 각도를 원래대로 고정한다.</summary>
+    public void Ward()
+    {
+        pattern = PatternWarded;
+        facing = 0f;
+    }
+
+    /// <summary>공격 애니메이션이 끝나 다음 패턴을 고를 차례.</summary>
+    public void EndAttack()
+    {
+        facing = 0f;
+        delay = 0;
+    }
+
+    public void Push(Vector3 offset)
+    {
+        tf.position -= offset;
+    }
+
+    public void Die()
+    {
+        if (dead) return;
+        dead = true;
+
+        if (pattern == PatternComboLeader) // 콤보 주체였으면 다른 애들을 콤보에서 해방
+        {
+            FreeComboMembers();
+        }
+
+        PlayerHud.Instance.AddScore(KillScore);
+        Release();
+    }
+
+    // ---- 조준 ----
+
+    /// <summary>position에서 가장 가까운 적. 없으면 null.</summary>
+    public static EnemyController FindClosest(Vector3 position)
+    {
+        EnemyController closest = null;
+        float closestDistance = float.MaxValue;
+
+        for (int i = 0; i < Active.Count; i++)
+        {
+            float distance = (Active[i].Body.position - position).sqrMagnitude;
+            if (distance < closestDistance)
+            {
+                closestDistance = distance;
+                closest = Active[i];
+            }
+        }
+        return closest;
+    }
+}

@@ -2,7 +2,8 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// 흐르는 우주 배경. 별을 풀에서 꺼내 뿌리고, 모든 별을 한 번의 FixedUpdate에서 움직인다.
+/// 흐르는 우주 배경. 별은 이 오브젝트의 자식으로 두고 풀에서 재사용하며,
+/// 모든 별을 한 번의 FixedUpdate에서 움직인다. (게임에서 풀링을 쓰는 곳은 여기뿐이다.)
 /// </summary>
 public class BackgroundDirector : MonoBehaviour
 {
@@ -22,12 +23,15 @@ public class BackgroundDirector : MonoBehaviour
     [Tooltip("0~1: 성운, 2~9: 별 (이름순)")]
     [SerializeField] Sprite[] sprites;
 
-    readonly List<BackgroundStar> stars = new List<BackgroundStar>(256);
+    readonly List<BackgroundStar> stars = new List<BackgroundStar>(256);   // 화면에 나와 있는 별
+    readonly Stack<BackgroundStar> pool = new Stack<BackgroundStar>(64);   // 꺼 둔 채 대기 중인 별
+    Transform tf;
     Transform cameraTf;
     int spawnTimer;
 
     void Awake()
     {
+        tf = transform;
         cameraTf = Camera.main.transform;
     }
 
@@ -38,7 +42,14 @@ public class BackgroundDirector : MonoBehaviour
         {
             Produce(SpawnArea.Everywhere);
         }
-        Pool.Prewarm(starPrefab, SpareCount);
+
+        // 플레이 도중 끊기지 않도록 여분을 미리 만들어 둔다
+        for (int i = 0; i < SpareCount; i++)
+        {
+            BackgroundStar star = Instantiate(starPrefab, tf);
+            star.gameObject.SetActive(false);
+            pool.Push(star);
+        }
     }
 
     void FixedUpdate()
@@ -69,7 +80,9 @@ public class BackgroundDirector : MonoBehaviour
                 int last = stars.Count - 1;
                 stars[i] = stars[last];
                 stars.RemoveAt(last);
-                star.Release();
+
+                star.gameObject.SetActive(false);
+                pool.Push(star);
             }
         }
     }
@@ -84,8 +97,19 @@ public class BackgroundDirector : MonoBehaviour
         Vector3 position = new Vector3(Random.Range(-SpawnRangeX, SpawnRangeX), y, 0f);
         Quaternion rotation = Quaternion.Euler(0f, 0f, Random.Range(0, 360));
 
-        BackgroundStar star = Pool.Spawn(starPrefab, position, rotation);
-        star.Init(sprites);
+        BackgroundStar star;
+        if (pool.Count > 0)
+        {
+            star = pool.Pop();
+            star.tf.SetPositionAndRotation(position, rotation);
+            star.gameObject.SetActive(true);
+        }
+        else
+        {
+            star = Instantiate(starPrefab, position, rotation, tf);
+        }
+
+        star.Init(sprites); // 종류/크기/색을 매번 새로 정하므로 이전 모습이 남지 않는다
         stars.Add(star);
     }
 }

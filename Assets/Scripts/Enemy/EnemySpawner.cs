@@ -9,12 +9,8 @@ public class EnemySpawner : MonoBehaviour
     const int InitialInterval = 300;
     const int MinInterval = 30;
     const int IntervalStep = 10;
-    const int PrewarmCount = 12;
 
     [SerializeField] EnemyController enemyPrefab;
-    [Tooltip("미리 만들어 둘 적 탄환(비워 두면 생략)")]
-    [SerializeField] EnemyBullet enemyBulletPrefab;
-    [SerializeField] int enemyBulletPrewarm = 16;
 
     int interval;
     int delay;
@@ -45,14 +41,9 @@ public class EnemySpawner : MonoBehaviour
         delay = interval;
     }
 
-    public void Prewarm()
-    {
-        Pool.Prewarm(enemyPrefab, PrewarmCount);
-        Pool.Prewarm(enemyBulletPrefab, enemyBulletPrewarm);
-    }
-
     void Spawn()
     {
-        Pool.Spawn(enemyPrefab, Vector3.zero, Quaternion.identity).Init(); // 위치는 Init에서 정한다
+        // 위치는 Init에서 정한다
+        Instantiate(enemyPrefab, Vector3.zero, Quaternion.identity, RuntimeGroup.Enemies).Init();
     }
 }

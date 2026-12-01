@@ -19,6 +19,6 @@ public class PlayerBullet : Bullet
         }
 
         FxSpawner.Instance.SpawnBulletHit(transform.position);
-        Release();
+        Destroy(gameObject);
     }
 }

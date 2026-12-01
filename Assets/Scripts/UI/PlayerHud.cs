@@ -28,7 +28,8 @@ public class PlayerHud : MonoBehaviour
     }
 
     [SerializeField] PlayerController player;
-    [SerializeField] SpriteRenderer damageFlash;
+    [Tooltip("피격 시 화면 전체를 붉게 덮는 UI 이미지")]
+    [SerializeField] Graphic damageFlash;
     [SerializeField] Slider hpSlider;
     [SerializeField] Text scoreText;
 
@@ -52,6 +53,7 @@ public class PlayerHud : MonoBehaviour
         hpSlider.maxValue = MaxHp;
         hpSlider.value = MaxHp;
         hpSlider.interactable = false;
+        damageFlash.enabled = false; // 피격 중에만 그린다
     }
 
     void FixedUpdate()
@@ -82,6 +84,7 @@ public class PlayerHud : MonoBehaviour
         {
             Time.timeScale = 1f;
             hitStun = false;
+            damageFlash.enabled = false;
             if (player.State == PlayerState.Knockback)
             {
                 player.State = PlayerState.Normal;
@@ -107,6 +110,7 @@ public class PlayerHud : MonoBehaviour
         Time.timeScale = HitTimeScale;
         hitStun = true;
         delay = HitStunFrames;
+        damageFlash.enabled = true;
         Hp -= amount;
         hpSlider.value = Hp;
     }

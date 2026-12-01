@@ -10,6 +10,7 @@ GameObject:
   m_Component:
   - component: {fileID: 3699141919598849523}
   - component: {fileID: 197207587853300614}
+  - component: {fileID: 1443474611807869756}
   m_Layer: 0
   m_Name: virus_1_prefab
   m_TagString: Untagged
@@ -46,6 +47,21 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   animator: {fileID: 3973660437854271936}
+--- !u!114 &1443474611807869756
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3699141919598849521}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b244592000ce0b346a99f12e92b5a44f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Edible
+  visual: {fileID: 2913275237961466232}
+  spitDamage: 20
+  spitRadius: 0.32
 --- !u!1 &4987762395011490594
 GameObject:
   m_ObjectHideFlags: 0

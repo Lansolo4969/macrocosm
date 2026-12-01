@@ -4,7 +4,7 @@ using UnityEngine;
 /// 배경의 별/성운 하나. 스스로 Update하지 않고 BackgroundDirector가 한꺼번에 움직인다.
 /// </summary>
 [RequireComponent(typeof(SpriteRenderer))]
-public class BackgroundStar : PooledBehaviour
+public class BackgroundStar : MonoBehaviour
 {
     internal Transform tf;
     internal float distance; // 클수록 멀리 있다(느리게 흐르고 뒤에 그려진다)

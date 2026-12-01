@@ -1,7 +1,8 @@
 using UnityEngine;
 
 /// <summary>
-/// 플레이어 본체의 연출과 자동 사격: 속도에 따른 늘어남, 빛 색 동기화, 가장 가까운 적 조준.
+/// 플레이어 본체의 연출과 자동 사격: 상태에 맞는 스프라이트 프레임, 빛 색 동기화, 가장 가까운 적 조준.
+/// 스프라이트는 애니메이터가 아니라 여기서 프레임 번호로 직접 고른다(돌진 프레임 수와 정확히 맞추기 위해).
 /// </summary>
 public class PlayerAnimController : MonoBehaviour
 {
@@ -15,6 +16,16 @@ public class PlayerAnimController : MonoBehaviour
     const float GlowLifetime = 0.8f;
     const float GlowLifetimeOnHit = 5f;
 
+    // frames 배열에서의 위치. 원본 키 프레임 10장 사이에 중간 프레임이 2장씩 들어 있다.
+    const int FramesPerKey = 3;
+    const int FrameBall = 0;                     // 동그란 기본 모습
+    const int FrameStretch = 2 * FramesPerKey;   // 꼬리가 길게 늘어난 물방울
+    const int FrameCrack = 3 * FramesPerKey;     // 입이 살짝 벌어짐
+    const int FrameOpen = 5 * FramesPerKey;      // 입을 벌림
+    const int FrameWide = 6 * FramesPerKey;      // 입을 가장 크게 벌림
+    const float OpenPerFrame = 1.5f;             // 돌진 중 입이 벌어지는 속도
+    const float StretchFullSpeed = 0.12f;        // 이 속도(프레임당 유닛) 이상이면 꼬리가 끝까지 늘어난다
+
     static readonly int TypeInt = Animator.StringToHash("Type_Int");
     static readonly Vector3 BulletScale = new Vector3(0.1f, 0.1f, 1f);
     static readonly Color TrailColor = new Color(197f / 255f, 227f / 255f, 234f / 255f, 255f);
@@ -22,6 +33,8 @@ public class PlayerAnimController : MonoBehaviour
     [SerializeField] SpriteRenderer glow;
     [SerializeField] ParticleSystem glowParticles;
     [SerializeField] PlayerBullet bulletPrefab;
+    [Tooltip("잡아먹는 애니메이션 프레임 전체(순서대로). 앞쪽은 이동할 때의 늘어남에도 쓴다.")]
+    [SerializeField] Sprite[] frames;
 
     Transform tf;
     PlayerController player;
@@ -30,7 +43,12 @@ public class PlayerAnimController : MonoBehaviour
     TrailRenderer trail;
 
     Vector3 previousPosition; // 한 프레임 이전의 위치
-    float previousSpeed;
+
+    float frame;              // 지금 보여 주는 프레임(소수는 반올림해서 쓴다)
+    bool wasLunging;
+    bool chomping;            // 돌진이 끝나고 입을 다무는 중
+    int seenSpitCount;
+    bool blinkHidden;         // 피격 무적 동안 깜빡이며 숨은 상태
 
     int fireDelay;
     int shotsFired;
@@ -53,41 +71,67 @@ public class PlayerAnimController : MonoBehaviour
         shotsFired = 0;
         fireDelay = FirstShotDelay;
         previousPosition = tf.position;
-        previousSpeed = 0f;
+        frame = FrameBall;
+        body.sprite = frames[FrameBall];
     }
 
     void FixedUpdate()
     {
-        UpdateStretch();
+        UpdatePose();
         UpdateGlow();
         UpdateAutoFire();
     }
 
-    // 속도가 변하는 만큼 진행 방향으로 늘어났다가 원래 크기로 돌아온다
-    void UpdateStretch()
+    // 상태에 맞는 프레임을 고른다
+    void UpdatePose()
     {
         Vector3 position = tf.position;
         float moveSpeed = Vector2.Distance(previousPosition, position);
-        Vector3 scale = tf.localScale;
+        previousPosition = position;
 
-        switch (player.State)
+        if (player.State == PlayerState.Lunge)
         {
-            case PlayerState.Normal:
-            case PlayerState.Knockback:
-                scale.x += Mathf.Clamp((moveSpeed - previousSpeed) * 2f, -0.1f, 0.8f);
-                scale.x += (1f - scale.x) / 15f;
-                break;
+            // 날아가는 동안 입을 점점 크게 벌린다
+            frame = Mathf.Min(FrameWide, FrameStretch + player.LungeFrame * OpenPerFrame);
+            wasLunging = true;
+            chomping = false;
+        }
+        else
+        {
+            if (wasLunging)
+            {
+                wasLunging = false;
+                chomping = true;
+                frame = FrameWide;
+            }
 
-            case PlayerState.ChargeDash:
-            case PlayerState.Dash:
-                scale.x += Mathf.Clamp((moveSpeed - previousSpeed) * 10f, -0.2f, 0.4f);
-                scale.x += (1f - scale.x) / 4f;
-                break;
+            if (player.SpitCount != seenSpitCount)
+            {
+                // 뱉는 순간 입을 벌렸다가 아래에서 천천히 다문다
+                seenSpitCount = player.SpitCount;
+                chomping = false;
+                frame = FrameOpen;
+            }
+            else if (chomping)
+            {
+                // 덥석 물고 삼킨 뒤 동그란 모습으로 돌아온다
+                frame += 1f;
+                if (frame >= frames.Length - 1)
+                {
+                    chomping = false;
+                    frame = FrameBall;
+                }
+            }
+            else
+            {
+                float target = player.Aiming
+                    ? FrameCrack
+                    : Mathf.Clamp01(moveSpeed / StretchFullSpeed) * FrameStretch;
+                frame = Mathf.MoveTowards(frame, target, 1f);
+            }
         }
 
-        tf.localScale = scale;
-        previousPosition = position;
-        previousSpeed = moveSpeed;
+        body.sprite = blinkHidden ? null : frames[Mathf.Clamp(Mathf.RoundToInt(frame), 0, frames.Length - 1)];
     }
 
     // 빛과 파티클을 본체 색에 맞춘다. 값이 바뀔 때만 다시 쓴다.
@@ -126,7 +170,7 @@ public class PlayerAnimController : MonoBehaviour
             Vector3 targetPosition = target.Body.position;
             float angle = Mathf.Atan2(targetPosition.y - position.y, targetPosition.x - position.x) * Mathf.Rad2Deg + 90f;
 
-            PlayerBullet bullet = Pool.Spawn(bulletPrefab, position, Quaternion.AngleAxis(angle, Vector3.forward));
+            PlayerBullet bullet = Instantiate(bulletPrefab, position, Quaternion.AngleAxis(angle, Vector3.forward), RuntimeGroup.Bullets);
             bullet.transform.localScale = BulletScale;
             bullet.Launch(BulletSpeed, BulletDamage);
 
@@ -145,21 +189,24 @@ public class PlayerAnimController : MonoBehaviour
 
     public void InvincibilityTime_end()
     {
-        if (player.State != PlayerState.ChargeDash)
+        if (player.State != PlayerState.Lunge)
         {
             player.Invincible = false;
         }
+        blinkHidden = false;
         animator.SetInteger(TypeInt, 0);
     }
 
-    // 피격 무적 동안 궤적을 깜빡인다
+    // 피격 무적 동안 몸과 궤적을 깜빡인다
     public void Clear()
     {
+        blinkHidden = true;
         trail.startColor = Color.clear;
     }
 
     public void able()
     {
+        blinkHidden = false;
         trail.startColor = TrailColor;
     }
 }

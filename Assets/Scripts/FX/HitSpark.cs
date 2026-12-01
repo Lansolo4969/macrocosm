@@ -4,7 +4,7 @@ using UnityEngine;
 /// 피격 지점 반대 방향으로 튀며 사라지는 불꽃 한 조각.
 /// </summary>
 [RequireComponent(typeof(SpriteRenderer))]
-public class HitSpark : PooledBehaviour
+public class HitSpark : MonoBehaviour
 {
     const int Lifetime = 30;
 
@@ -38,7 +38,7 @@ public class HitSpark : PooledBehaviour
     {
         if (delay == 0)
         {
-            Release();
+            Destroy(gameObject);
             return;
         }
 

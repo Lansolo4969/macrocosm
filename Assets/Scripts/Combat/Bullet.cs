@@ -1,10 +1,10 @@
 using UnityEngine;
 
 /// <summary>
-/// 플레이어/적 탄환의 공통 동작: 직진, 화면 밖 회수, 충돌 판정 관리.
+/// 플레이어/적 탄환의 공통 동작: 직진, 화면 밖 제거, 충돌 판정 관리.
 /// </summary>
 [RequireComponent(typeof(TrailRenderer))]
-public abstract class Bullet : PooledBehaviour
+public abstract class Bullet : MonoBehaviour
 {
     const float BoundsX = 4f;
     const float BoundsY = 7f;
@@ -28,7 +28,6 @@ public abstract class Bullet : PooledBehaviour
         tf = transform;
         trail = GetComponent<TrailRenderer>();
 
-        // 충돌 판정은 탄환마다 한 번만 만들고 재사용한다
         hitBox = Instantiate(hitBoxPrefab, tf);
         Transform hitBoxTf = hitBox.transform;
         hitBoxTf.localPosition = Vector3.zero;
@@ -41,15 +40,9 @@ public abstract class Bullet : PooledBehaviour
     {
         damage = bulletDamage;
         velocity = new Vector3(0f, -speed, 0f);
-
         trail.startWidth = tf.localScale.x * TrailWidthPerScale;
-        trail.Clear();
-
         hitBox.Arm();
-        OnLaunch();
     }
-
-    protected virtual void OnLaunch() { }
 
     protected void Stop()
     {
@@ -63,7 +56,7 @@ public abstract class Bullet : PooledBehaviour
         Vector3 position = tf.position;
         if (Mathf.Abs(position.x) > BoundsX || Mathf.Abs(position.y) > BoundsY)
         {
-            Release();
+            Destroy(gameObject);
         }
     }
 

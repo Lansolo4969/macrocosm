@@ -4,7 +4,7 @@ using UnityEngine;
 /// <summary>
 /// 바이러스 적의 이동과 행동 패턴. 모든 타이밍은 FixedUpdate 프레임 수 기준이다.
 /// </summary>
-public class EnemyController : PooledBehaviour
+public class EnemyController : MonoBehaviour, IEatable
 {
     // 행동 패턴. 1, 2는 애니메이터의 "Pattern" 파라미터 값과 같다.
     const int PatternEnter = -1;          // 화면 위에서 진입
@@ -24,6 +24,12 @@ public class EnemyController : PooledBehaviour
     const int ComboRounds = 9;
     const float SpawnY = 6.5f;
     const float SpawnRangeX = 2.5f;
+
+    /// <summary>몸통 반지름. 뱉은 오브젝트나 다른 적과 부딪히는 판정에 쓴다.</summary>
+    public const float BodyRadius = 0.32f;
+    const float ShoveDamping = 0.9f;          // 밀려난 속도가 프레임마다 줄어드는 비율
+    const float ShoveStopSpeed = 0.01f;
+    const float ShoveDamagePerSpeed = 60f;    // 밀려난 적끼리 부딪혔을 때: 부딪힌 속도 × 이 값이 피해량
 
     static readonly int PatternParam = Animator.StringToHash("Pattern");
 
@@ -45,6 +51,7 @@ public class EnemyController : PooledBehaviour
     Transform tf;
     Transform playerTf;
     EnemyAnimController anim;
+    Vector2 shove;        // 얻어맞아 밀려나는 속도(프레임당 이동량)
 
     int degree;           // 적 등급(현재는 1뿐)
     int pattern;
@@ -66,12 +73,13 @@ public class EnemyController : PooledBehaviour
 
     // 콤보
     readonly EnemyController[] comboMembers = new EnemyController[ComboSize];
-    readonly int[] comboMemberIds = new int[ComboSize];
     readonly float[] comboDistances = new float[ComboSize];
     int comboRoundsLeft;
 
-    int spawnId;          // 풀에서 재사용될 때마다 바뀐다. 오래된 참조를 가려내는 데 쓴다
     bool dead;
+
+    /// <summary>이미 죽어서 제거를 기다리는 중인지.</summary>
+    public bool IsDead => dead;
 
     void Awake()
     {
@@ -85,7 +93,7 @@ public class EnemyController : PooledBehaviour
         Active.Remove(this);
     }
 
-    /// <summary>풀에서 꺼낸 직후 호출한다. 화면 위쪽에서 등장한다.</summary>
+    /// <summary>생성 직후 호출한다. 화면 위쪽에서 등장한다.</summary>
     public void Init()
     {
         if (playerTf == null)
@@ -93,8 +101,6 @@ public class EnemyController : PooledBehaviour
             playerTf = PlayerController.Instance.transform;
         }
 
-        spawnId++;
-        dead = false;
         tf.SetPositionAndRotation(
             new Vector3(Random.Range(-SpawnRangeX, SpawnRangeX), SpawnY, 0f), Quaternion.identity);
 
@@ -104,8 +110,6 @@ public class EnemyController : PooledBehaviour
         delay = 0;
         bob = 0;
         bobDelta = 1;
-        ClearCombo();
-        anim.ResetState();
 
         Active.Add(this);
         StartPattern(PatternEnter);
@@ -113,6 +117,8 @@ public class EnemyController : PooledBehaviour
 
     void FixedUpdate()
     {
+        UpdateShove();
+
         if (delay == 0)
         {
             ChooseNextPattern();
@@ -348,10 +354,6 @@ public class EnemyController : PooledBehaviour
             return false;
         }
 
-        for (int i = 0; i < ComboSize; i++)
-        {
-            comboMemberIds[i] = comboMembers[i].spawnId;
-        }
         return true;
     }
 
@@ -366,11 +368,11 @@ public class EnemyController : PooledBehaviour
         pattern = PatternComboFollower;
     }
 
-    // 죽었거나 풀에서 다른 적으로 재사용된 대상은 건드리지 않는다
+    // 이미 죽은 대상은 건드리지 않는다
     bool IsMemberAlive(int index)
     {
         EnemyController member = comboMembers[index];
-        return member != null && !member.IsReleased && member.spawnId == comboMemberIds[index];
+        return member != null && !member.dead;
     }
 
     void FreeComboMembers()
@@ -412,6 +414,83 @@ public class EnemyController : PooledBehaviour
         tf.position -= offset;
     }
 
+    // ---- 당구식 충돌 ----
+
+    /// <summary>뱉은 오브젝트에 맞았을 때: 피해를 입고 velocity만큼 밀려나기 시작한다.</summary>
+    public void TakeImpact(int damage, Vector2 point, Vector2 velocity)
+    {
+        shove += velocity;
+        anim.TakeDamage(damage, DamageType.Impact, point);
+    }
+
+    // 삼켜졌을 때(IEatable)
+    public void OnEaten()
+    {
+        Die();
+    }
+
+    // 밀려나는 동안 벽에 튕기고, 다른 적과 부딪히면 속도를 넘겨주며 피해를 준다
+    void UpdateShove()
+    {
+        if (shove == Vector2.zero) return;
+
+        if (shove.sqrMagnitude < ShoveStopSpeed * ShoveStopSpeed)
+        {
+            shove = Vector2.zero;
+
+            // 밀려난 만큼 원래 가려던 곳에서 어긋났으므로, 이동 중이었다면 지금 자리에서 다음 행동을 새로 고른다
+            if (pattern == PatternEnter || pattern == PatternWander)
+            {
+                delay = 0;
+            }
+            return;
+        }
+
+        Vector3 position = tf.position + (Vector3)shove;
+        float limitX = PlayField.HalfWidth - BodyRadius;
+        float limitY = PlayField.HalfHeight - BodyRadius;
+        if (position.x > limitX && shove.x > 0f || position.x < -limitX && shove.x < 0f)
+        {
+            position.x = Mathf.Clamp(position.x, -limitX, limitX);
+            shove.x = -shove.x;
+        }
+        if (position.y > limitY && shove.y > 0f || position.y < -limitY && shove.y < 0f)
+        {
+            position.y = Mathf.Clamp(position.y, -limitY, limitY);
+            shove.y = -shove.y;
+        }
+        tf.position = position;
+
+        // 맞은 적이 죽어 목록에서 빠질 수 있으므로 뒤에서부터 본다
+        Vector2 center = Body.position;
+        for (int i = Active.Count - 1; i >= 0; i--)
+        {
+            EnemyController other = Active[i];
+            if (other == this) continue;
+
+            Vector2 offset = (Vector2)other.Body.position - center;
+            float distance = offset.magnitude;
+            if (distance >= BodyRadius * 2f || distance < 0.0001f) continue;
+
+            Vector2 normal = offset / distance;
+            float closing = Vector2.Dot(shove - other.shove, normal);
+            if (closing <= 0f) continue; // 서로 멀어지는 중
+
+            // 같은 무게의 공끼리 부딪힌 것처럼 부딪힌 방향의 속도를 주고받는다
+            shove -= normal * closing;
+            other.shove += normal * closing;
+            other.tf.position += (Vector3)(normal * (BodyRadius * 2f - distance));
+
+            int damage = Mathf.RoundToInt(closing * ShoveDamagePerSpeed);
+            if (damage > 0)
+            {
+                other.anim.TakeDamage(damage, DamageType.Impact, center + normal * BodyRadius);
+            }
+        }
+
+        shove *= ShoveDamping;
+    }
+
     public void Die()
     {
         if (dead) return;
@@ -423,7 +502,8 @@ public class EnemyController : PooledBehaviour
         }
 
         PlayerHud.Instance.AddScore(KillScore);
-        Release();
+        Active.Remove(this); // Destroy는 프레임 끝에 처리되므로 조준 대상에서는 바로 뺀다
+        Destroy(gameObject);
     }
 
     // ---- 조준 ----

@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: 4585385116825465605}
   - component: {fileID: 6754796658206884692}
   - component: {fileID: 8772003566738906681}
+  - component: {fileID: 2072781031881578878}
   m_Layer: 0
   m_Name: Enemy_Bullet
   m_TagString: Untagged
@@ -249,3 +250,18 @@ Animator:
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
   m_WriteDefaultValuesOnDisable: 0
+--- !u!114 &2072781031881578878
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9138923346355011760}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b244592000ce0b346a99f12e92b5a44f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Edible
+  visual: {fileID: 9138923346355011761}
+  spitDamage: 8
+  spitRadius: 0.14

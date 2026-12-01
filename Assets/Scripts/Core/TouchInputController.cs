@@ -1,10 +1,9 @@
 using UnityEngine;
 using UnityEngine.Serialization;
-using UnityEngine.UI;
 
 /// <summary>
-/// 타이틀 → 인트로 연출 → 게임 시작의 흐름과, 홀드 차지 게이지를 담당한다.
-/// 차지 해제를 PlayerController보다 먼저 처리해야 하므로 가장 먼저 실행된다.
+/// 타이틀 → 인트로 연출 → 게임 시작의 흐름을 담당한다.
+/// 게임 중의 터치 조작은 PlayerController가 맡는다.
 /// </summary>
 [DefaultExecutionOrder(-20)]
 public class TouchInputController : MonoBehaviour
@@ -18,8 +17,6 @@ public class TouchInputController : MonoBehaviour
     }
 
     const float StartTapRadius = 1f;
-    const float ChargePerFrame = 0.015f;
-    const int ChargeReadyInterval = 55;   // 차지 완료 표시를 다시 띄우는 간격
 
     // 인트로 타임라인(FixedUpdate 프레임)
     const int IntroHidePlayerFrame = 102;
@@ -28,25 +25,24 @@ public class TouchInputController : MonoBehaviour
     const int IntroPlayerReturnFrame = 400;
     const int IntroEndFrame = 450;
 
-    [FormerlySerializedAs("Charging_Gauge")]
-    [SerializeField] Slider chargeGauge;
     [FormerlySerializedAs("dir")]
     [SerializeField] GameObject director;
     [FormerlySerializedAs("Start_EFT")]
+    [Tooltip("타이틀에서 플레이어를 탭했을 때 나오는 시작 이펙트")]
     [SerializeField] GameObject startEffectPrefab;
     [SerializeField] GameObject player;
     [FormerlySerializedAs("Title")]
     [SerializeField] GameObject title;
     [FormerlySerializedAs("background_dir")]
     [SerializeField] BackgroundDirector backgroundDirector;
+    [Tooltip("켜면 타이틀과 인트로 연출을 건너뛰고 바로 게임을 시작한다")]
+    [SerializeField] bool skipIntro;
 
-    RectTransform rectTransform;
     Camera cam;
     Transform cameraTf;
     Transform playerTf;
     Transform titleTf;
     PlayerController playerController;
-    FxSpawner fx;
 
     Stage stage;
     int introFrame;
@@ -54,33 +50,27 @@ public class TouchInputController : MonoBehaviour
     int startTap;         // 0: 없음, 1: 플레이어 위를 누르는 중, -1: 다른 곳을 눌렀음
     GameObject startEffect;
 
-    float charge;
-    int chargeReadyDelay;
-    ParticleFx chargeAura;
-
     void Awake()
     {
-        rectTransform = GetComponent<RectTransform>();
         cam = Camera.main;
         cameraTf = cam.transform;
         playerTf = player.transform;
         titleTf = title.transform;
         playerController = player.GetComponent<PlayerController>();
-        fx = director.GetComponent<FxSpawner>();
     }
 
     void Start()
     {
-        charge = 0f;
-        chargeReadyDelay = 0;
         introFrame = 0;
         stage = Stage.Title;
 
-        // 플레이 중 끊기지 않도록 풀을 미리 채워 둔다
-        fx.Prewarm();
-        if (director.TryGetComponent(out EnemySpawner enemySpawner))
+        if (skipIntro)
         {
-            enemySpawner.Prewarm();
+            // 타이틀과 인트로 연출 없이 바로 게임을 시작한다(테스트용)
+            title.SetActive(false);
+            director.SetActive(true);
+            playerController.enabled = true;
+            stage = Stage.Starting;
         }
     }
 
@@ -98,9 +88,6 @@ public class TouchInputController : MonoBehaviour
                 stage = Stage.Playing;
                 break;
         }
-
-        UpdateCharge();
-        chargeGauge.value = charge;
     }
 
     // 플레이어 위에서 눌렀다 떼면 인트로가 시작된다
@@ -196,56 +183,4 @@ public class TouchInputController : MonoBehaviour
         introFrame++;
     }
 
-    // 홀드 중에는 게이지가 차고, 다 찬 뒤 떼면 차지 대쉬가 나간다
-    void UpdateCharge()
-    {
-        if (playerController.Touch != TouchMode.Charging) return;
-
-        Vector3 pointer = playerController.Pointer;
-        rectTransform.anchoredPosition = new Vector3(pointer.x, pointer.y, 0f);
-
-        if (Input.GetMouseButton(0))
-        {
-            if (charge < 1f)
-            {
-                if (charge == 0f)
-                {
-                    chargeAura = fx.SpawnChargeAura(playerTf);
-                }
-                charge += ChargePerFrame;
-            }
-            else
-            {
-                charge = 1f;
-                if (chargeReadyDelay == 0)
-                {
-                    fx.SpawnChargeReady(transform.position);
-                    chargeReadyDelay = ChargeReadyInterval;
-                }
-                else
-                {
-                    chargeReadyDelay--;
-                }
-            }
-        }
-        else
-        {
-            if (chargeAura != null)
-            {
-                chargeAura.Release();
-                chargeAura = null;
-            }
-
-            // 다 못 채우고 떼면 취소, 다 채웠으면 차지 대쉬
-            playerController.State = charge < 1f ? PlayerState.Normal : PlayerState.ChargeDash;
-            playerController.Touch = TouchMode.None;
-            if (charge >= 1f)
-            {
-                playerController.Delay = 0;
-            }
-
-            charge = 0f;
-            chargeReadyDelay = 0;
-        }
-    }
 }

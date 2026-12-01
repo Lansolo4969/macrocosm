@@ -3,13 +3,11 @@ using UnityEngine;
 /// <summary>
 /// 적 탄환. 플레이어에게 닿으면 피해를 주고 소멸 애니메이션을 재생한다.
 /// </summary>
-public class EnemyBullet : Bullet
+public class EnemyBullet : Bullet, IEatable
 {
     static readonly int CollisionTrigger = Animator.StringToHash("Collision_Trigger");
 
     Animator animator;
-    SpriteRenderer spriteRenderer;
-    Sprite defaultSprite;
 
     protected override float HitBoxScale => 0.13f;
     protected override float TrailWidthPerScale => 0.23f;
@@ -18,14 +16,6 @@ public class EnemyBullet : Bullet
     {
         base.Awake();
         animator = GetComponent<Animator>();
-        spriteRenderer = GetComponent<SpriteRenderer>();
-        defaultSprite = spriteRenderer.sprite;
-    }
-
-    protected override void OnLaunch()
-    {
-        // 재사용 시 소멸 애니메이션의 마지막 프레임이 남지 않게 한다
-        spriteRenderer.sprite = defaultSprite;
     }
 
     internal override void OnHitBoxEnter(Collider2D other)
@@ -38,9 +28,16 @@ public class EnemyBullet : Bullet
         animator.SetTrigger(CollisionTrigger);
     }
 
+    // 삼켜졌을 때(IEatable): 소멸 애니메이션 없이 바로 사라진다
+    public void OnEaten()
+    {
+        hitBox.Disarm();
+        Destroy(gameObject);
+    }
+
     // 애니메이션 이벤트(Collision_FX): 소멸 애니메이션 종료
     public void End()
     {
-        Release();
+        Destroy(gameObject);
     }
 }

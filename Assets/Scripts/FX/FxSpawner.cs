@@ -1,7 +1,7 @@
 using UnityEngine;
 
 /// <summary>
-/// 이펙트 소환 창구. 이펙트마다 전용 프리팹을 풀에서 꺼내 쓴다.
+/// 이펙트 소환 창구. 이펙트마다 전용 프리팹이 있다.
 /// </summary>
 public class FxSpawner : MonoBehaviour
 {
@@ -21,26 +21,19 @@ public class FxSpawner : MonoBehaviour
     }
 
     [Header("스프라이트 이펙트")]
-    [Tooltip("차지 중 플레이어 주변에 튀는 번개(무작위로 하나)")]
-    [SerializeField] SpriteFx[] chargeLightning;
-    [Tooltip("차지 완료 시 터치 위치에 뜨는 표시")]
-    [SerializeField] SpriteFx chargeReady;
-    [Tooltip("대쉬 시작: 발사 섬광")]
+    [Tooltip("돌진 시작: 발사 섬광")]
     [SerializeField] SpriteFx dashShot;
-    [Tooltip("대쉬 시작: 충격파")]
+    [Tooltip("돌진 시작과 뱉는 순간의 충격파")]
     [SerializeField] SpriteFx dashWave;
     [Tooltip("적 탄환 발사 섬광")]
     [SerializeField] SpriteFx enemyMuzzle;
 
     [Header("파티클 이펙트")]
-    [Tooltip("차지 중 플레이어에 붙는 기 모으기")]
-    [SerializeField] ParticleFx chargeAura;
-    [Tooltip("차지 대쉬 도착 폭발")]
-    [SerializeField] ParticleFx dashImpact;
-    [Tooltip("플레이어 탄환 명중")]
+    [Tooltip("플레이어 탄환 명중, 삼키는 순간, 뱉은 오브젝트가 터질 때")]
     [SerializeField] ParticleFx bulletHit;
 
     [Header("피격 불꽃")]
+    [Tooltip("적이 맞을 때 튀는 불꽃 조각")]
     [SerializeField] HitSpark hitSpark;
 
     void Awake()
@@ -48,70 +41,30 @@ public class FxSpawner : MonoBehaviour
         instance = this;
     }
 
-    /// <summary>자주 쓰는 이펙트를 미리 만들어 둔다.</summary>
-    public void Prewarm()
+    /// <summary>돌진 시작 이펙트 두 개: 돌진 방향을 향한다.</summary>
+    public void SpawnDashStart(Vector2 position, Vector2 direction)
     {
-        for (int i = 0; i < chargeLightning.Length; i++)
-        {
-            Pool.Prewarm(chargeLightning[i], 2);
-        }
-        Pool.Prewarm(chargeReady, 1);
-        Pool.Prewarm(dashShot, 1);
-        Pool.Prewarm(dashWave, 1);
-        Pool.Prewarm(enemyMuzzle, 4);
-        Pool.Prewarm(chargeAura, 1);
-        Pool.Prewarm(dashImpact, 1);
-        Pool.Prewarm(bulletHit, 4);
-        Pool.Prewarm(hitSpark, 40);
+        Quaternion rotation = LookRotation(position, position + direction);
+        Spawn(dashShot, position, rotation);
+        Spawn(dashWave, position, rotation);
     }
 
-    /// <summary>차지 중 번개: 크기와 방향이 무작위.</summary>
-    public void SpawnChargeLightning(Vector2 position)
+    /// <summary>뱉는 순간의 충격파: 뱉는 방향을 향한다.</summary>
+    public void SpawnSpit(Vector2 position, Vector2 direction)
     {
-        SpriteFx prefab = chargeLightning[Random.Range(0, chargeLightning.Length)];
-        Quaternion rotation = Quaternion.Euler(0f, 0f, Random.Range(0, 359));
-        SpriteFx fx = Pool.Spawn(prefab, position, rotation);
-        fx.transform.localScale = new Vector2(Random.Range(0.3f, 1.5f), Random.Range(0.3f, 1.5f));
-    }
-
-    /// <summary>차지 완료 표시: 재생되는 동안 터치 위치를 따라간다.</summary>
-    public void SpawnChargeReady(Vector2 position)
-    {
-        Pool.Spawn(chargeReady, position, Quaternion.identity);
-    }
-
-    /// <summary>대쉬 시작 이펙트 두 개: 터치 방향을 향한다.</summary>
-    public void SpawnDashStart(Vector2 position)
-    {
-        Quaternion rotation = LookRotation(position, PlayerController.Instance.Pointer);
-        Pool.Spawn(dashShot, position, rotation);
-        Pool.Spawn(dashWave, position, rotation);
+        Spawn(dashWave, position, LookRotation(position, position + direction));
     }
 
     /// <summary>적 탄환 발사 섬광: 플레이어를 향한다.</summary>
     public void SpawnEnemyMuzzle(Vector2 position)
     {
         Quaternion rotation = LookRotation(position, PlayerController.Instance.transform.position);
-        Pool.Spawn(enemyMuzzle, position, rotation);
-    }
-
-    /// <summary>기 모으기: 대상에 붙어 따라다닌다. 끝낼 때 Release()를 호출해야 한다.</summary>
-    public ParticleFx SpawnChargeAura(Transform target)
-    {
-        ParticleFx fx = Pool.Spawn(chargeAura, target.position, Quaternion.identity);
-        fx.AttachTo(target);
-        fx.Play();
-        return fx;
-    }
-
-    public void SpawnDashImpact(Vector2 position)
-    {
-        Pool.Spawn(dashImpact, position, Quaternion.identity).Play();
+        Spawn(enemyMuzzle, position, rotation);
     }
 
     public void SpawnBulletHit(Vector2 position)
     {
-        Pool.Spawn(bulletHit, position, Quaternion.identity).Play();
+        Spawn(bulletHit, position, Quaternion.identity);
     }
 
     /// <summary>피격 불꽃 여러 조각: position에서 생겨 damagePosition 반대쪽으로 튄다.</summary>
@@ -119,8 +72,14 @@ public class FxSpawner : MonoBehaviour
     {
         for (int i = 0; i < count; i++)
         {
-            Pool.Spawn(hitSpark, position, Quaternion.identity).Play(color, damagePosition);
+            Spawn(hitSpark, position, Quaternion.identity).Play(color, damagePosition);
         }
+    }
+
+    // 이펙트는 모두 Runtime/Effects 아래에 생긴다
+    static T Spawn<T>(T prefab, Vector3 position, Quaternion rotation) where T : Component
+    {
+        return Instantiate(prefab, position, rotation, RuntimeGroup.Effects);
     }
 
     // 스프라이트의 위쪽(+Y)이 target을 향하는 회전

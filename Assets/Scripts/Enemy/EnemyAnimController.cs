@@ -5,7 +5,8 @@ using UnityEngine.Serialization;
 public enum DamageType
 {
     Hit = 0,        // 탄환: 불꽃만 튄다
-    Knockback = 1,  // 몸통 박치기/범위 공격: 불꽃이 더 많고 밀려난다
+    Knockback = 1,  // 몸통 박치기: 불꽃이 더 많고 밀려난다
+    Impact = 2,     // 뱉은 오브젝트나 다른 적과 충돌: 불꽃이 많다. 밀려나는 건 EnemyController.Shove가 맡는다
 }
 
 /// <summary>
@@ -32,9 +33,6 @@ public class EnemyAnimController : MonoBehaviour
     SpriteRenderer spriteRenderer;
 
     Material normalMaterial;
-    Sprite defaultSprite;
-    Vector3 defaultLocalPosition;
-    Quaternion defaultLocalRotation;
 
     int flashDelay;
     bool knockback;
@@ -50,19 +48,6 @@ public class EnemyAnimController : MonoBehaviour
 
         // sharedMaterial을 써서 적마다 머티리얼이 복제되지 않게 한다(배칭 유지)
         normalMaterial = spriteRenderer.sharedMaterial;
-        defaultSprite = spriteRenderer.sprite;
-        defaultLocalPosition = tf.localPosition;
-        defaultLocalRotation = tf.localRotation;
-    }
-
-    /// <summary>풀에서 재사용될 때 이전 상태(피격 플래시, 공격 자세)를 지운다.</summary>
-    public void ResetState()
-    {
-        flashDelay = 0;
-        knockback = false;
-        spriteRenderer.sharedMaterial = normalMaterial;
-        spriteRenderer.sprite = defaultSprite;
-        tf.SetLocalPositionAndRotation(defaultLocalPosition, defaultLocalRotation);
     }
 
     void FixedUpdate()
@@ -97,13 +82,11 @@ public class EnemyAnimController : MonoBehaviour
 
     public void TakeDamage(int amount, DamageType type, Vector3 damagePosition)
     {
-        if (enemy.IsReleased) return;
-
-        // 체력이 0 이하인 상태에서 한 번 더 맞아야 죽는다(원래 동작 그대로)
-        bool lethal = enemy.Hp <= 0;
+        if (enemy.IsDead) return;
 
         Vector2 position = tf.position;
         enemy.Hp -= amount;
+        bool lethal = enemy.Hp <= 0; // 체력이 바닥난 그 타격에 죽는다
         flashDelay = FlashFrames;
         spriteRenderer.sharedMaterial = flashMaterial; // 피격 시 하얗게 물들임
 
@@ -113,6 +96,11 @@ public class EnemyAnimController : MonoBehaviour
             case DamageType.Hit:
                 fx.SpawnHitSparks(SparkPurple, 6, damagePosition, position); // 보랏빛
                 fx.SpawnHitSparks(Color.red, 4, damagePosition, position);   // 빨강
+                break;
+
+            case DamageType.Impact:
+                fx.SpawnHitSparks(SparkPurple, 10, damagePosition, position);
+                fx.SpawnHitSparks(Color.red, 10, damagePosition, position);
                 break;
 
             case DamageType.Knockback:
@@ -141,7 +129,7 @@ public class EnemyAnimController : MonoBehaviour
     public void Attack_one_1()
     {
         Vector3 position = enemyTf.position;
-        Pool.Spawn(bulletPrefab, position, enemyTf.rotation).Launch(0.08f, 3);
+        Instantiate(bulletPrefab, position, enemyTf.rotation, RuntimeGroup.Bullets).Launch(0.08f, 3);
         FxSpawner.Instance.SpawnEnemyMuzzle(position);
     }
 
@@ -153,7 +141,7 @@ public class EnemyAnimController : MonoBehaviour
 
         for (int i = -1; i < 2; i++)
         {
-            EnemyBullet bullet = Pool.Spawn(bulletPrefab, position, Quaternion.Euler(0f, 0f, baseAngle + 50 * i));
+            EnemyBullet bullet = Instantiate(bulletPrefab, position, Quaternion.Euler(0f, 0f, baseAngle + 50 * i), RuntimeGroup.Bullets);
             bullet.transform.localScale = new Vector3(0.5f, 0.5f, 1f);
             bullet.Launch(0.04f, 2);
         }

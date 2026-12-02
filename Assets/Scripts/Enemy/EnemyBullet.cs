@@ -29,7 +29,7 @@ public class EnemyBullet : Bullet, IEatable
     }
 
     // 삼켜졌을 때(IEatable): 소멸 애니메이션 없이 바로 사라진다
-    public void OnEaten()
+    public void OnEaten(ref Morsel morsel)
     {
         hitBox.Disarm();
         Destroy(gameObject);

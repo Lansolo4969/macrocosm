@@ -2,7 +2,9 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// 바이러스 적의 이동과 행동 패턴. 모든 타이밍은 FixedUpdate 프레임 수 기준이다.
+/// 적의 이동과 행동. 모든 타이밍은 FixedUpdate 프레임 수 기준이다.
+/// 적 정의(EnemyDefinition)를 받아 소환되면 그 설계도대로 움직이고(EnemyBrain),
+/// 정의 없이 소환되면 예전부터 있던 바이러스의 고정된 행동 패턴을 쓴다.
 /// </summary>
 public class EnemyController : MonoBehaviour, IEatable
 {
@@ -19,6 +21,8 @@ public class EnemyController : MonoBehaviour, IEatable
     const int WaitForever = 99999;
     const int MaxHp = 40;
     const int KillScore = 100;
+    const int DefaultContactDamage = 5;
+    const int DefaultContactSelfDamage = 10;
     const int ComboSize = 4;
     const int ComboGatherFrames = 120;    // 콤보 대상이 모일 때까지 기다리는 시간
     const int ComboRounds = 9;
@@ -29,7 +33,6 @@ public class EnemyController : MonoBehaviour, IEatable
     public const float BodyRadius = 0.32f;
     const float ShoveDamping = 0.9f;          // 밀려난 속도가 프레임마다 줄어드는 비율
     const float ShoveStopSpeed = 0.01f;
-    const float ShoveDamagePerSpeed = 60f;    // 밀려난 적끼리 부딪혔을 때: 부딪힌 속도 × 이 값이 피해량
 
     static readonly int PatternParam = Animator.StringToHash("Pattern");
 
@@ -76,7 +79,22 @@ public class EnemyController : MonoBehaviour, IEatable
     readonly float[] comboDistances = new float[ComboSize];
     int comboRoundsLeft;
 
+    // 적 정의대로 움직이는 경우
+    EnemyDefinition definition;
+    EnemyBrain brain;
+    Vector2 applied;      // 지난 프레임에 brain이 놓은 위치. 그 뒤 밀려난 만큼을 알아내는 데 쓴다
+
     bool dead;
+    bool captured;        // 플레이어에게 삼켜져 꺼져 있는 중
+
+    /// <summary>적 정의대로 움직이는 적인지.</summary>
+    public bool IsDefined => definition != null;
+    /// <summary>질량. 충돌 피해 = 질량의 합 × 속도.</summary>
+    public int Mass => definition != null ? definition.mass : Impact.EnemyMass;
+    /// <summary>몸이 닿았을 때 플레이어가 입는 피해.</summary>
+    public int ContactDamage => definition != null ? definition.contactDamage : DefaultContactDamage;
+    /// <summary>몸이 닿았을 때 이 적이 입는 피해.</summary>
+    public int ContactSelfDamage => definition != null ? definition.contactSelfDamage : DefaultContactSelfDamage;
 
     /// <summary>이미 죽어서 제거를 기다리는 중인지.</summary>
     public bool IsDead => dead;
@@ -115,9 +133,61 @@ public class EnemyController : MonoBehaviour, IEatable
         StartPattern(PatternEnter);
     }
 
+    /// <summary>생성 직후 호출한다. 적 정의대로 등장하고 움직인다.</summary>
+    public void Init(EnemyDefinition enemyDefinition)
+    {
+        if (playerTf == null)
+        {
+            playerTf = PlayerController.Instance.transform;
+        }
+
+        definition = enemyDefinition;
+        brain = new EnemyBrain();
+        brain.Begin(definition);
+        applied = brain.Position;
+        tf.SetPositionAndRotation(applied, Quaternion.identity);
+
+        degree = 0;            // 예전 방식의 콤보 대상에서 빠진다
+        pattern = PatternIdle;
+        Hp = definition.maxHp;
+        GetComponent<Edible>().Configure(definition.mass, true);
+        anim.SetColor(definition.color);
+        anim.PlayClip(brain.Clip);
+
+        Active.Add(this);
+    }
+
+    // 적 정의대로 한 프레임: 이동, 애니메이션, 탄막 패턴 시전
+    void UpdateDefined()
+    {
+        // 얻어맞아 밀려났거나 넉백된 만큼은 그대로 받아들인다
+        brain.Position += (Vector2)tf.position - applied;
+
+        BulletPattern fired = brain.Step(playerTf.position);
+        if (brain.ClipFrame == 0)
+        {
+            anim.PlayClip(brain.Clip);
+        }
+
+        applied = brain.Position + new Vector2(0f, brain.Bob);
+        tf.SetPositionAndRotation(applied, Quaternion.AngleAxis(brain.Facing, Vector3.forward));
+
+        if (fired != null)
+        {
+            PatternEmitter.Fire(fired, tf);
+            FxSpawner.Instance.SpawnEnemyMuzzle(applied);
+        }
+    }
+
     void FixedUpdate()
     {
         UpdateShove();
+
+        if (brain != null)
+        {
+            UpdateDefined();
+            return;
+        }
 
         if (delay == 0)
         {
@@ -372,7 +442,7 @@ public class EnemyController : MonoBehaviour, IEatable
     bool IsMemberAlive(int index)
     {
         EnemyController member = comboMembers[index];
-        return member != null && !member.dead;
+        return member != null && !member.dead && !member.captured;
     }
 
     void FreeComboMembers()
@@ -423,9 +493,40 @@ public class EnemyController : MonoBehaviour, IEatable
         anim.TakeDamage(damage, DamageType.Impact, point);
     }
 
-    // 삼켜졌을 때(IEatable)
-    public void OnEaten()
+    // ---- 삼켜짐과 뱉어짐 ----
+
+    // 삼켜졌을 때(IEatable): 죽지 않는다. 체력을 그대로 지닌 채 꺼져서 플레이어 뱃속(morsel)에 맡겨진다.
+    public void OnEaten(ref Morsel morsel)
     {
+        if (pattern == PatternComboLeader)
+        {
+            FreeComboMembers();
+        }
+
+        captured = true;
+        shove = Vector2.zero;
+        morsel.captive = this;
+        gameObject.SetActive(false); // OnDisable에서 Active 목록에서도 빠진다
+    }
+
+    /// <summary>뱉어져 날아다니다 멈췄을 때 체력이 남아 있으면: 그 자리에서 다시 활동한다.</summary>
+    public void ReleaseAt(Vector2 position)
+    {
+        captured = false;
+        tf.SetPositionAndRotation(position, Quaternion.identity);
+        gameObject.SetActive(true);
+        GetComponent<Edible>().Restore();
+
+        facing = 0f;
+        delay = 0; // 다음 FixedUpdate에서 새 행동을 고른다
+        Active.Add(this);
+    }
+
+    /// <summary>삼켜진 채로(또는 뱉어져 날아다니다) 체력이 바닥났을 때: position에서 죽는다.</summary>
+    public void KillCaptive(Vector2 position)
+    {
+        captured = false;
+        tf.position = position;
         Die();
     }
 
@@ -481,7 +582,8 @@ public class EnemyController : MonoBehaviour, IEatable
             other.shove += normal * closing;
             other.tf.position += (Vector3)(normal * (BodyRadius * 2f - distance));
 
-            int damage = Mathf.RoundToInt(closing * ShoveDamagePerSpeed);
+            // 밀려난 적끼리 부딪힌 피해: 둘의 질량의 합 × 부딪힌 속도
+            int damage = Impact.Damage(Mass, other.Mass, Impact.SpeedOf(closing));
             if (damage > 0)
             {
                 other.anim.TakeDamage(damage, DamageType.Impact, center + normal * BodyRadius);
@@ -501,7 +603,7 @@ public class EnemyController : MonoBehaviour, IEatable
             FreeComboMembers();
         }
 
-        PlayerHud.Instance.AddScore(KillScore);
+        PlayerHud.Instance.AddScore(definition != null ? definition.killScore : KillScore);
         Active.Remove(this); // Destroy는 프레임 끝에 처리되므로 조준 대상에서는 바로 뺀다
         Destroy(gameObject);
     }

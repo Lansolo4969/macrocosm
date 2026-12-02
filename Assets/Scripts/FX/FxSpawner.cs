@@ -32,6 +32,12 @@ public class FxSpawner : MonoBehaviour
     [Tooltip("플레이어 탄환 명중, 삼키는 순간, 뱉은 오브젝트가 터질 때")]
     [SerializeField] ParticleFx bulletHit;
 
+    [Tooltip("뭉쳐 뱉은 덩어리가 터지며 갈라질 때의 큰 폭발")]
+    [SerializeField] ParticleFx burstImpact;
+
+    [Header("피해량 숫자")]
+    [SerializeField] DamageNumber damageNumber;
+
     [Header("피격 불꽃")]
     [Tooltip("적이 맞을 때 튀는 불꽃 조각")]
     [SerializeField] HitSpark hitSpark;
@@ -60,6 +66,16 @@ public class FxSpawner : MonoBehaviour
     {
         Quaternion rotation = LookRotation(position, PlayerController.Instance.transform.position);
         Spawn(enemyMuzzle, position, rotation);
+    }
+
+    public void SpawnBurstImpact(Vector2 position)
+    {
+        Spawn(burstImpact, position, Quaternion.identity);
+    }
+
+    public void SpawnDamageNumber(Vector2 position, int amount)
+    {
+        Spawn(damageNumber, position, Quaternion.identity).Show(amount);
     }
 
     public void SpawnBulletHit(Vector2 position)

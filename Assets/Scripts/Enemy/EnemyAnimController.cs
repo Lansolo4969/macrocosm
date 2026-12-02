@@ -1,4 +1,6 @@
 using UnityEngine;
+using UnityEngine.Animations;
+using UnityEngine.Playables;
 using UnityEngine.Serialization;
 
 /// <summary>피해 종류.</summary>
@@ -16,8 +18,6 @@ public class EnemyAnimController : MonoBehaviour
 {
     const int FlashFrames = 10;
     const int FlashEndFrame = 3;      // 남은 프레임이 이 값일 때 원래 머티리얼로 돌아온다
-    const int ContactDamageToEnemy = 10;
-    const int ContactDamageToPlayer = 5;
 
     static readonly int PatternParam = Animator.StringToHash("Pattern");
     static readonly Color SparkPurple = new Color(204f / 255f, 110f / 255f, 204f / 255f);
@@ -34,6 +34,10 @@ public class EnemyAnimController : MonoBehaviour
 
     Material normalMaterial;
 
+    // 적 정의가 고른 애니메이션을 애니메이터의 상태와 상관없이 바로 재생하는 데 쓴다
+    PlayableGraph clipGraph;
+    AnimationClip playingClip;
+
     int flashDelay;
     bool knockback;
     Vector2 knockbackStep;
@@ -48,6 +52,46 @@ public class EnemyAnimController : MonoBehaviour
 
         // sharedMaterial을 써서 적마다 머티리얼이 복제되지 않게 한다(배칭 유지)
         normalMaterial = spriteRenderer.sharedMaterial;
+    }
+
+    /// <summary>적의 몸 색을 정한다.</summary>
+    public void SetColor(Color color)
+    {
+        spriteRenderer.color = color;
+    }
+
+    /// <summary>
+    /// 애니메이션 하나를 처음부터 재생한다(적 정의대로 움직이는 적).
+    /// 클립에 들어 있는 예전 공격 이벤트는 정의된 적에서는 아무 일도 하지 않는다.
+    /// </summary>
+    public void PlayClip(AnimationClip clip)
+    {
+        playingClip = clip;
+        if (clipGraph.IsValid())
+        {
+            clipGraph.Destroy();
+        }
+        if (clip != null && isActiveAndEnabled)
+        {
+            AnimationPlayableUtilities.PlayClip(animator, clip, out clipGraph);
+        }
+    }
+
+    void OnEnable()
+    {
+        // 삼켜졌다 다시 나왔을 때: 재생하던 애니메이션을 이어 간다
+        if (playingClip != null)
+        {
+            PlayClip(playingClip);
+        }
+    }
+
+    void OnDestroy()
+    {
+        if (clipGraph.IsValid())
+        {
+            clipGraph.Destroy();
+        }
     }
 
     void FixedUpdate()
@@ -75,8 +119,8 @@ public class EnemyAnimController : MonoBehaviour
         // 플레이어와 몸이 닿으면 서로 피해를 입는다
         if (other.CompareTag("Player_ani"))
         {
-            TakeDamage(ContactDamageToEnemy, DamageType.Knockback, other.transform.position);
-            PlayerHud.Instance.TakeDamage(ContactDamageToPlayer, tf.position);
+            TakeDamage(enemy.ContactSelfDamage, DamageType.Knockback, other.transform.position);
+            PlayerHud.Instance.TakeDamage(enemy.ContactDamage, tf.position);
         }
     }
 
@@ -91,6 +135,7 @@ public class EnemyAnimController : MonoBehaviour
         spriteRenderer.sharedMaterial = flashMaterial; // 피격 시 하얗게 물들임
 
         FxSpawner fx = FxSpawner.Instance;
+        fx.SpawnDamageNumber(damagePosition, amount);
         switch (type)
         {
             case DamageType.Hit:
@@ -128,6 +173,8 @@ public class EnemyAnimController : MonoBehaviour
     // 바라보는 방향으로 중간 크기 탄환 한 개 발사
     public void Attack_one_1()
     {
+        if (enemy.IsDefined) return; // 정의된 적은 탄막 패턴으로 쏜다
+
         Vector3 position = enemyTf.position;
         Instantiate(bulletPrefab, position, enemyTf.rotation, RuntimeGroup.Bullets).Launch(0.08f, 3);
         FxSpawner.Instance.SpawnEnemyMuzzle(position);
@@ -136,6 +183,8 @@ public class EnemyAnimController : MonoBehaviour
     // 바라보는 방향으로 작은 탄환 세 갈래로 발사
     public void Attack_one_2()
     {
+        if (enemy.IsDefined) return;
+
         Vector3 position = tf.position;
         float baseAngle = enemyTf.eulerAngles.z;
 
@@ -150,11 +199,15 @@ public class EnemyAnimController : MonoBehaviour
     // 행동을 멈추고 각도를 원래대로 고정
     public void ward()
     {
+        if (enemy.IsDefined) return;
+
         enemy.Ward();
     }
 
     public void Ani_End()
     {
+        if (enemy.IsDefined) return;
+
         animator.SetInteger(PatternParam, 0);
         enemy.EndAttack();
     }

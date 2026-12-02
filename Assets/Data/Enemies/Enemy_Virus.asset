@@ -1,0 +1,53 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5e76344bc7e173941a5cdd97c77de2ef, type: 3}
+  m_Name: Enemy_Virus
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyDefinition
+  displayName: "\uBC14\uC774\uB7EC\uC2A4"
+  prefab: {fileID: 197207587853300614, guid: 3db4a3c953cc31945b40a8c205fb5e26, type: 3}
+  color: {r: 1, g: 1, b: 1, a: 1}
+  idleAnimation: {fileID: 7400000, guid: c596e8a6bd10d394f90c1b93c5d1e89a, type: 2}
+  maxHp: 40
+  mass: 2
+  killScore: 100
+  contactDamage: 5
+  contactSelfDamage: 10
+  enterSpeed: 0.06
+  move: 0
+  moveSpeed: 0.035
+  areaCenter: {x: 0, y: 1.35}
+  areaSize: {x: 5.4, y: 4.7}
+  pauseFrames: {x: 0, y: 40}
+  keepDistance: 2.5
+  bobHeight: 0.08
+  bobFrames: 120
+  actionOrder: 0
+  firstActionDelay: 60
+  actionGap: {x: 80, y: 200}
+  actions:
+  - label: "\uC870\uC900 1\uBC1C"
+    animation: {fileID: 7400000, guid: 61666eec1cd2e45419ead4ec4eb19aa6, type: 2}
+    pattern: {fileID: 11400000, guid: efaebb24d9e98f44999fdcaf23b296d9, type: 2}
+    fireFrame: 99
+    duration: 171
+    facePlayer: 1
+    stopMoving: 1
+    weight: 3
+  - label: "\uC138 \uAC08\uB798"
+    animation: {fileID: 7400000, guid: ba0a6d45be6a35f4d981c2b2238ee78c, type: 2}
+    pattern: {fileID: 11400000, guid: 5010d65138a0bfd43acbc58e65aa637c, type: 2}
+    fireFrame: 66
+    duration: 256
+    facePlayer: 1
+    stopMoving: 1
+    weight: 2
+  aiNotes: 

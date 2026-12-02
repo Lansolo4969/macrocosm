@@ -60,7 +60,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Edible
   visual: {fileID: 2913275237961466232}
-  spitDamage: 20
+  mass: 2
   spitRadius: 0.32
 --- !u!1 &4987762395011490594
 GameObject:

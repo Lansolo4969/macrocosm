@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb057c202a9020498e71140445de09a, type: 3}
+  m_Name: Pattern_Spiral
+  m_EditorClassIdentifier: Assembly-CSharp::BulletPattern
+  displayName: "\uC608\uC2DC: \uD718\uB294 \uC18C\uC6A9\uB3CC\uC774"
+  volleys:
+  - label: "\uC18C\uC6A9\uB3CC\uC774"
+    bullet: {fileID: 11400000, guid: 75b4c677f2664504b83fcc93c3fd17b1, type: 2}
+    startDelay: 0
+    shots: 24
+    interval: 4
+    bulletDelay: 0
+    aim: 1
+    aimEveryShot: 1
+    angle: 0
+    count: 4
+    spread: 360
+    anglePerShot: 13
+    offset: {x: 0, y: 0}
+    speedScale: 0.8
+    speedPerBullet: 0
+    speedPerShot: 0
+    sizeScale: 1
+    turnPerFrame: 0.9
+    mirrorTurn: 0
+    sideSpeed: 0
+  aiNotes: 

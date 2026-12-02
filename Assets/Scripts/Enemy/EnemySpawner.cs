@@ -11,6 +11,8 @@ public class EnemySpawner : MonoBehaviour
     const int IntervalStep = 10;
 
     [SerializeField] EnemyController enemyPrefab;
+    [Tooltip("게임에 등장하는 적의 목록. 비어 있으면 예전 방식의 적(enemyPrefab)이 나온다.")]
+    [SerializeField] EnemyRoster roster;
 
     int interval;
     int delay;
@@ -41,8 +43,24 @@ public class EnemySpawner : MonoBehaviour
         delay = interval;
     }
 
-    void Spawn()
+    /// <summary>적 정의대로 한 마리를 소환한다.</summary>
+    public static EnemyController Spawn(EnemyDefinition definition)
     {
+        EnemyController enemy = Instantiate(definition.prefab, Vector3.zero, Quaternion.identity, RuntimeGroup.Enemies);
+        enemy.Init(definition);
+        return enemy;
+    }
+
+    /// <summary>적 한 마리를 소환한다(개발자 메뉴에서도 쓴다). 등장 목록이 있으면 거기서 고른다.</summary>
+    public void Spawn()
+    {
+        EnemyDefinition definition = roster != null ? roster.Pick() : null;
+        if (definition != null)
+        {
+            Spawn(definition);
+            return;
+        }
+
         // 위치는 Init에서 정한다
         Instantiate(enemyPrefab, Vector3.zero, Quaternion.identity, RuntimeGroup.Enemies).Init();
     }

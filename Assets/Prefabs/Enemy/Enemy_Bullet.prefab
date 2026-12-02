@@ -263,5 +263,5 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Edible
   visual: {fileID: 9138923346355011761}
-  spitDamage: 8
+  mass: 1
   spitRadius: 0.14

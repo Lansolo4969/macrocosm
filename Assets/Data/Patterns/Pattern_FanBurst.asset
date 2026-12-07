@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ceb057c202a9020498e71140445de09a, type: 3}
   m_Name: Pattern_FanBurst
   m_EditorClassIdentifier: Assembly-CSharp::BulletPattern
-  displayName: "\uC608\uC2DC: \uBD80\uCC44\uAF34 3\uC5F0\uC0AC"
+  displayName: "\uBD80\uCC44\uAF34 3\uC5F0\uC0AC"
   volleys:
   - label: "\uBD80\uCC44\uAF34"
     bullet: {fileID: 11400000, guid: aae5eaed6f79bf749b41d6e4488ca58f, type: 2}

@@ -9,7 +9,6 @@ using UnityEngine;
 public class DefinedBullet : MonoBehaviour, IEatable
 {
     const int MaxGeneration = 4;        // 방출이 방출을 부르는 깊이의 한계(서로를 방출하는 정의가 끝없이 불어나지 않게)
-    const float TrailWidthPerScale = 0.23f;
     const float SpriteForward = 90f;    // 그림은 아래쪽(-Y)이 앞이다
     const float PlayerRadius = 0.25f;
     const float ClearMargin = 0.1f;     // 플레이어 몸에서 이만큼 더 벗어나야 다시 맞을 수 있다
@@ -74,12 +73,65 @@ public class DefinedBullet : MonoBehaviour, IEatable
         tf.localScale = new Vector3(size, size, 1f);
         hit.radius = definition.hitRadius / Mathf.Max(definition.scale, 0.0001f); // 크기 배율은 판정에도 그대로 곱해진다
 
-        trail.enabled = definition.trail;
-        trail.startWidth = size * TrailWidthPerScale;
-        trail.startColor = definition.color;
+        ApplyTrail(size);
 
         edible.Configure(definition.mass, definition.edible);
         FaceDirection();
+    }
+
+    // 궤적: 길이, 굵기, 색, 머티리얼을 정의에서 가져온다
+    void ApplyTrail(float size)
+    {
+        trail.Clear();
+        trail.enabled = definition.trail;
+        if (!definition.trail) return;
+
+        trail.time = definition.trailTime;
+        trail.widthMultiplier = 1f;
+        trail.widthCurve = AnimationCurve.Linear(0f, definition.trailStartWidth * size, 1f, definition.trailEndWidth * size);
+
+        Gradient source = definition.trailGradient;
+        if (source == null || !definition.trailTint)
+        {
+            trail.colorGradient = source ?? new Gradient();
+        }
+        else
+        {
+            // 색 키마다 탄환 색을 곱하고, 투명도에도 탄환 색의 투명도를 곱한다
+            GradientColorKey[] colors = source.colorKeys;
+            for (int i = 0; i < colors.Length; i++)
+            {
+                colors[i].color *= definition.color;
+            }
+            GradientAlphaKey[] alphas = source.alphaKeys;
+            for (int i = 0; i < alphas.Length; i++)
+            {
+                alphas[i].alpha *= definition.color.a;
+            }
+            var tinted = new Gradient { mode = source.mode };
+            tinted.SetKeys(colors, alphas);
+            trail.colorGradient = tinted;
+        }
+
+        if (definition.trailMaterial != null)
+        {
+            trail.sharedMaterial = definition.trailMaterial;
+        }
+    }
+
+    // 날아가는 동안 정해진 간격으로 다른 탄환을 내보낸다
+    void EmitWhileMoving(Vector2 position)
+    {
+        if (generation >= MaxGeneration) return;
+
+        emitBuffer.Clear();
+        definition.CollectMovingEmissions(frame, direction, position, playerTf.position, emitBuffer);
+        for (int i = 0; i < emitBuffer.Count; i++)
+        {
+            var emission = emitBuffer[i];
+            if (emission.bullet.prefab == null) continue;
+            Spawn(emission.bullet, position, emission.direction, BulletTuning.Speed(emission.speedScale), generation + 1);
+        }
     }
 
     void FixedUpdate()
@@ -119,6 +171,7 @@ public class DefinedBullet : MonoBehaviour, IEatable
             tf.Rotate(0f, 0f, definition.spinPerFrame);
         }
 
+        EmitWhileMoving(position);
         frame++;
         if (definition.lifetimeFrames > 0 && frame >= definition.lifetimeFrames)
         {

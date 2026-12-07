@@ -12,19 +12,54 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 25edfda1cc33dc947b2f43112f9e53b0, type: 3}
   m_Name: Bullet_Needle
   m_EditorClassIdentifier: Assembly-CSharp::BulletDefinition
-  displayName: "\uBC14\uB298"
+  displayName: "\uD3ED\uBC1C\uD0C4\uD658"
   sprite: {fileID: 21300000, guid: 67dd2a6aefa6f934d957c2bac2f16c32, type: 3}
   color: {r: 1, g: 1, b: 1, a: 1}
   scale: 2
   faceDirection: 1
   spinPerFrame: 0
   trail: 1
+  trailTime: 0.2
+  trailStartWidth: 0.1
+  trailEndWidth: 0.01
+  trailGradient:
+    serializedVersion: 2
+    key0: {r: 1, g: 0, b: 0.9121852, a: 0.8}
+    key1: {r: 1, g: 1, b: 1, a: 0}
+    key2: {r: 0, g: 0, b: 0, a: 0}
+    key3: {r: 0, g: 0, b: 0, a: 0}
+    key4: {r: 0, g: 0, b: 0, a: 0}
+    key5: {r: 0, g: 0, b: 0, a: 0}
+    key6: {r: 0, g: 0, b: 0, a: 0}
+    key7: {r: 0, g: 0, b: 0, a: 0}
+    ctime0: 0
+    ctime1: 65535
+    ctime2: 0
+    ctime3: 0
+    ctime4: 0
+    ctime5: 0
+    ctime6: 0
+    ctime7: 0
+    atime0: 0
+    atime1: 58982
+    atime2: 0
+    atime3: 0
+    atime4: 0
+    atime5: 0
+    atime6: 0
+    atime7: 0
+    m_Mode: 0
+    m_ColorSpace: 0
+    m_NumColorKeys: 2
+    m_NumAlphaKeys: 2
+  trailTint: 1
+  trailMaterial: {fileID: 2100000, guid: 8b3dd499292907d45b67a20d09f85762, type: 2}
   damage: 3
-  hitRadius: 0.07
+  hitRadius: 0.035
   edible: 1
   mass: 1
   speed: 0
-  acceleration: 0.02
+  acceleration: 0.01
   minSpeed: 0
   maxSpeed: 1
   turnPerFrame: 0
@@ -44,6 +79,18 @@ MonoBehaviour:
   emitOn: 6
   emissions:
   - bullet: {fileID: 11400000, guid: 768f2149d183af9458a663e898b99327, type: 2}
+    trigger: 0
+    interval: 6
+    startDelay: 0
+    count: 10
+    aim: 0
+    angle: 0
+    spread: 360
+    speedScale: 1
+  - bullet: {fileID: 11400000, guid: 32913d0836b57594d96ecdf249bf1b58, type: 2}
+    trigger: 0
+    interval: 6
+    startDelay: 0
     count: 10
     aim: 0
     angle: 0

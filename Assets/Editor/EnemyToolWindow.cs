@@ -30,6 +30,7 @@ public class EnemyToolWindow : EditorWindow
 
     // 미리보기
     readonly BulletSimulator sim = new BulletSimulator();
+    readonly Dictionary<(AnimationClip, string), AnimationCurve> transformCurves = new Dictionary<(AnimationClip, string), AnimationCurve>();
     readonly Dictionary<AnimationClip, ObjectReferenceKeyframe[]> spriteKeys = new Dictionary<AnimationClip, ObjectReferenceKeyframe[]>();
     EnemyBrain brain;
     bool previewPlaying = true;
@@ -400,7 +401,7 @@ public class EnemyToolWindow : EditorWindow
     void Update()
     {
         double now = EditorApplication.timeSinceStartup;
-        float elapsed = Mathf.Min((float)(now - lastTime), 0.1f);
+        float elapsed = Mathf.Min((float)(now - lastTime), 0.25f); // 에디터가 드물게 불러도 게임과 같은 속도로 흐르게 한다
         lastTime = now;
 
         if (!previewPlaying || brain == null) return;
@@ -418,10 +419,11 @@ public class EnemyToolWindow : EditorWindow
 
     void StepPreview()
     {
+        BulletSimulator.ViewScale = 1f;
         if (brain == null) return;
 
         BulletPattern fired = brain.Step(sim.Target);
-        Vector2 position = brain.Position + new Vector2(0f, brain.Bob);
+        Vector2 position = BodyPosition(out _); // 애니메이션이 몸을 움직였으면 그 자리에서 쏜다
         sim.MoveEmitters(position); // 쏘는 중인 패턴은 적을 따라간다
         if (fired != null)
         {
@@ -436,9 +438,11 @@ public class EnemyToolWindow : EditorWindow
         EditorGUILayout.BeginVertical(GUILayout.Width(PreviewWidth));
         EditorGUILayout.LabelField("미리보기", headerStyle);
 
+        BulletSimulator.ViewScale = 1f; // 적 에디터는 게임 화면 그대로
         float height = (PreviewWidth - 10f) * BulletSimulator.FieldHalfHeight / BulletSimulator.FieldHalfWidth;
         Rect rect = GUILayoutUtility.GetRect(PreviewWidth - 10f, height, GUILayout.ExpandWidth(false));
         EditorGUI.DrawRect(rect, new Color(0.05f, 0.05f, 0.08f, 1f));
+        BulletSimulator.SetView(1f, Vector2.zero); // 적 에디터는 화면 전체를 보여 준다
 
         Event e = Event.current;
         if ((e.type == EventType.MouseDown || e.type == EventType.MouseDrag) && rect.Contains(e.mousePosition))
@@ -464,10 +468,10 @@ public class EnemyToolWindow : EditorWindow
             }
 
             Sprite sprite = SpriteAt(selected, brain.Clip, brain.ClipFrame);
-            Vector2 position = brain.Position + new Vector2(0f, brain.Bob);
+            Vector2 position = BodyPosition(out float bodyAngle);
             if (sprite != null)
             {
-                BulletSimulator.DrawSprite(local, sprite, position, 1f, brain.Facing, selected.color);
+                BulletSimulator.DrawSprite(local, sprite, position, 1f, brain.Facing + bodyAngle, selected.color);
             }
             else
             {
@@ -513,6 +517,38 @@ public class EnemyToolWindow : EditorWindow
         }
 
         EditorGUILayout.EndVertical();
+    }
+
+    // 몸(Body)의 월드 위치. 애니메이션이 몸을 옮기거나 돌렸으면 게임처럼 반영한다(몸의 위치는 적의 회전을 따라 돈다).
+    Vector2 BodyPosition(out float bodyAngle)
+    {
+        Vector2 root = brain.Position + new Vector2(0f, brain.Bob);
+        bodyAngle = 0f;
+        AnimationClip clip = brain.Clip;
+        if (clip == null) return root;
+
+        float time = brain.ClipFrame * BulletSimulator.SimStep;
+        if (clip.isLooping && clip.length > 0f) time %= clip.length;
+        else time = Mathf.Min(time, clip.length);
+
+        Vector2 local = new Vector2(Sample(clip, "m_LocalPosition.x", time), Sample(clip, "m_LocalPosition.y", time));
+        bodyAngle = Sample(clip, "localEulerAnglesRaw.z", time);
+
+        float radians = brain.Facing * Mathf.Deg2Rad;
+        float cos = Mathf.Cos(radians), sin = Mathf.Sin(radians);
+        return root + new Vector2(local.x * cos - local.y * sin, local.x * sin + local.y * cos);
+    }
+
+    // 클립에서 몸 자신('' 경로)의 Transform 값 하나를 읽는다. 곡선이 없으면 0.
+    float Sample(AnimationClip clip, string property, float time)
+    {
+        var key = (clip, property);
+        if (!transformCurves.TryGetValue(key, out AnimationCurve curve))
+        {
+            curve = AnimationUtility.GetEditorCurve(clip, EditorCurveBinding.FloatCurve("", typeof(Transform), property));
+            transformCurves[key] = curve;
+        }
+        return curve != null ? curve.Evaluate(time) : 0f;
     }
 
     // 애니메이션의 frame 프레임째에 보이는 스프라이트. 애니메이션이 없으면 프리팹의 그림을 쓴다.

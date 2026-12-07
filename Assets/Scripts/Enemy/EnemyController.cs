@@ -174,8 +174,9 @@ public class EnemyController : MonoBehaviour, IEatable
 
         if (fired != null)
         {
-            PatternEmitter.Fire(fired, tf);
-            FxSpawner.Instance.SpawnEnemyMuzzle(applied);
+            // 애니메이션이 몸(Body)을 움직였으면 그 자리에서 쏜다
+            PatternEmitter.Fire(fired, Body);
+            FxSpawner.Instance.SpawnEnemyMuzzle(Body.position);
         }
     }
 

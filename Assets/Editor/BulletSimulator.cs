@@ -5,13 +5,35 @@ using UnityEngine;
 /// <summary>
 /// 에디터 안에서 탄환을 실제로 날려 보는 시뮬레이터. 탄환 제작 툴과 적 에디터의 미리보기가 같이 쓴다.
 /// 게임(DefinedBullet, PatternEmitter)과 같은 순서, 같은 계산으로 1/50초씩 진행한다.
-/// 판은 게임 화면과 같은 크기(가로 5.625, 세로 10 유닛)이고, 가운데가 (0, 0)이다.
+/// 판은 게임 화면과 같은 크기(세로 10 유닛, 가로는 Game 뷰의 비율대로, 최대 5.625)이고, 가운데가 (0, 0)이다.
 /// </summary>
 public class BulletSimulator
 {
-    public const float FieldHalfWidth = 2.8125f;
-    public const float FieldHalfHeight = 5f;
-    public const float PlayerRadius = 0.25f;
+    const float DesignHalfWidth = 2.8125f;   // PlayField.DesignHalfWidth와 같다
+
+    /// <summary>
+    /// 판의 가로 절반. 게임(PlayField.HalfWidth)처럼 Game 뷰의 화면 비율을 따르고, 넓은 화면에서도 5.625를 넘지 않는다.
+    /// 그래서 미리보기 속 탄환이 화면에서 차지하는 크기가 게임과 같다.
+    /// </summary>
+    public static float FieldHalfWidth
+    {
+        get
+        {
+            Camera cam = Camera.main;
+            float half = cam != null && cam.orthographic
+                ? Mathf.Min(DesignHalfWidth, cam.orthographicSize * cam.aspect)
+                : DesignHalfWidth;
+            return half / ViewScale;
+        }
+    }
+    /// <summary>
+    /// 미리보기 배율. 1보다 크면 판(벽과 화면 밖 경계 포함)이 그만큼 좁아지고, 그 좁은 판이 미리보기 전체에 그려져 확대돼 보인다.
+    /// 플레이어 원도 같은 비율로 작아진다. 미리보기를 쓰는 창이 진행하고 그리기 직전에 정한다.
+    /// </summary>
+    public static float ViewScale = 1f;
+
+    public static float FieldHalfHeight => 5f / ViewScale;
+    public static float PlayerRadius => 0.25f / ViewScale;
     public const float SimStep = 0.02f;   // 게임의 FixedUpdate 한 번
     public const int MaxGeneration = 4;
 
@@ -34,7 +56,11 @@ public class BulletSimulator
         public int bounces;
         public int generation;
         public bool insidePlayer;   // 플레이어에 맞아 터진 자리에서 태어났다: 몸 밖으로 나갈 때까지는 맞지 않는다
+        public Vector2[] trail;     // 지나온 자리(최근 것부터). 궤적을 그리는 데 쓴다
+        public int trailCount;
     }
+
+    const int MaxTrailPoints = 40;
 
     // 쏘는 중인 탄막 패턴 하나
     struct Emitter
@@ -123,9 +149,16 @@ public class BulletSimulator
         for (int i = bullets.Count - 1; i >= 0; i--)
         {
             Bullet bullet = bullets[i];
+            Vector2 before = bullet.position;
             BulletEnd end = StepBullet(ref bullet, true);
+            if (end != BulletEnd.Wall)
+            {
+                // 날아가는 동안의 방출: 게임처럼 이동한 뒤, 프레임 번호를 올리기 전의 번호로 센다
+                EmitWhileMoving(bullet, bullet.frame - 1);
+            }
             if (end == BulletEnd.None)
             {
+                PushTrail(ref bullet, before);
                 bullets[i] = bullet;
                 continue;
             }
@@ -144,6 +177,41 @@ public class BulletSimulator
                 bullets.Add(child);
             }
         }
+    }
+
+    void EmitWhileMoving(Bullet bullet, int frame)
+    {
+        if (bullet.generation >= MaxGeneration || !bullet.definition.EmitsWhileMoving) return;
+
+        emitted.Clear();
+        bullet.definition.CollectMovingEmissions(frame, bullet.direction, bullet.position, Target, emitted);
+        foreach (var emission in emitted)
+        {
+            if (bullets.Count >= MaxBullets) break;
+            bullets.Add(NewBullet(emission.bullet, bullet.position, emission.direction, BulletTuning.Speed(emission.speedScale), bullet.generation + 1));
+        }
+    }
+
+    // 지나온 자리를 기록한다. 궤적 길이(초)만큼만 남긴다.
+    static void PushTrail(ref Bullet bullet, Vector2 previous)
+    {
+        BulletDefinition definition = bullet.definition;
+        if (!definition.trail) return;
+
+        int keep = Mathf.Clamp(Mathf.CeilToInt(definition.trailTime / SimStep), 1, MaxTrailPoints);
+        if (bullet.trail == null) bullet.trail = new Vector2[MaxTrailPoints];
+        if (bullet.trailCount == 0)
+        {
+            bullet.trail[0] = previous;
+            bullet.trailCount = 1;
+        }
+        int count = Mathf.Min(bullet.trailCount + 1, keep);
+        for (int i = count - 1; i > 0; i--)
+        {
+            bullet.trail[i] = bullet.trail[i - 1];
+        }
+        bullet.trail[0] = bullet.position;
+        bullet.trailCount = count;
     }
 
     static Bullet NewBullet(BulletDefinition definition, Vector2 position, Vector2 direction, BulletTuning tuning, int generation)
@@ -218,24 +286,40 @@ public class BulletSimulator
 
     // ---- 그리기(판의 왼쪽 위가 (0,0)인 rect 안에 그린다: GUI.BeginClip 안에서 부른다) ----
 
+    /// <summary>미리보기의 확대 배율(1 = 화면 전체). 그리기 전에 창이 정한다.</summary>
+    public static float ViewZoom = 1f;
+    /// <summary>확대했을 때 판 한가운데에 오는 월드 좌표.</summary>
+    public static Vector2 ViewCenter;
+
+    /// <summary>확대 배율과 중심을 정한다. 확대해도 화면 밖이 보이지 않도록 중심을 판 안쪽으로 당긴다.</summary>
+    public static void SetView(float zoom, Vector2 focus)
+    {
+        ViewZoom = Mathf.Max(1f, zoom);
+        float spanX = FieldHalfWidth * (1f - 1f / ViewZoom);
+        float spanY = FieldHalfHeight * (1f - 1f / ViewZoom);
+        ViewCenter = new Vector2(Mathf.Clamp(focus.x, -spanX, spanX), Mathf.Clamp(focus.y, -spanY, spanY));
+    }
+
     public static Vector2 ToPreview(Rect rect, Vector2 world)
     {
+        float ppu = PixelsPerUnit(rect);
         return new Vector2(
-            Mathf.InverseLerp(-FieldHalfWidth, FieldHalfWidth, world.x) * rect.width,
-            Mathf.InverseLerp(FieldHalfHeight, -FieldHalfHeight, world.y) * rect.height);
+            rect.width * 0.5f + (world.x - ViewCenter.x) * ppu,
+            rect.height * 0.5f - (world.y - ViewCenter.y) * ppu);
     }
 
     /// <summary>판 위의 마우스 위치(rect 기준이 아닌 GUI 좌표)를 월드 좌표로 바꾼다.</summary>
     public static Vector2 ToWorld(Rect rect, Vector2 mouse)
     {
+        float ppu = PixelsPerUnit(rect);
         return new Vector2(
-            Mathf.Lerp(-FieldHalfWidth, FieldHalfWidth, (mouse.x - rect.x) / rect.width),
-            Mathf.Lerp(FieldHalfHeight, -FieldHalfHeight, (mouse.y - rect.y) / rect.height));
+            ViewCenter.x + (mouse.x - rect.x - rect.width * 0.5f) / ppu,
+            ViewCenter.y - (mouse.y - rect.y - rect.height * 0.5f) / ppu);
     }
 
     public static float PixelsPerUnit(Rect rect)
     {
-        return rect.width / (FieldHalfWidth * 2f);
+        return rect.width / (FieldHalfWidth * 2f) * ViewZoom;
     }
 
     public static void DrawDot(Rect rect, Vector2 world, Color color, float size)
@@ -251,10 +335,16 @@ public class BulletSimulator
         Vector2 p = ToPreview(rect, world);
         if (!rect.Contains(p)) return;
 
-        Vector2 size = (Vector2)sprite.bounds.size * (scale * PixelsPerUnit(rect));
-        var area = new Rect(p.x - size.x * 0.5f, p.y - size.y * 0.5f, size.x, size.y);
-
+        // 투명한 테두리를 잘라 낸 그림(Tight)은 textureRect가 칸보다 작다: 잘린 부분만 제자리에 제 크기로 그린다
         Rect tr = sprite.textureRect;
+        float unit = scale * PixelsPerUnit(rect) / sprite.pixelsPerUnit;   // 그림 1픽셀이 판 위에서 차지하는 크기
+        Vector2 fromPivot = sprite.textureRectOffset - sprite.pivot;        // 잘린 그림의 왼쪽 아래가 기준점에서 떨어진 정도(그림 픽셀)
+        var area = new Rect(
+            p.x + fromPivot.x * unit,
+            p.y - (fromPivot.y + tr.height) * unit,                       // GUI는 y가 아래로 자란다
+            tr.width * unit,
+            tr.height * unit);
+
         Texture2D texture = sprite.texture;
         var uv = new Rect(tr.x / texture.width, tr.y / texture.height, tr.width / texture.width, tr.height / texture.height);
 
@@ -277,6 +367,27 @@ public class BulletSimulator
     /// <summary>날아가는 탄환들과 이펙트 자리를 그린다.</summary>
     public void DrawBullets(Rect rect)
     {
+        // 궤적을 먼저 그려 탄환 그림 밑에 깔리게 한다
+        float pixelsPerUnit = PixelsPerUnit(rect);
+        for (int i = 0; i < bullets.Count; i++)
+        {
+            Bullet bullet = bullets[i];
+            if (!bullet.definition.trail || bullet.trailCount < 2) continue;
+
+            BulletDefinition definition = bullet.definition;
+            float span = Mathf.Max(1f, definition.trailTime / SimStep);
+            Vector2 a = ToPreview(rect, bullet.trail[0]);
+            for (int n = 1; n < bullet.trailCount; n++)
+            {
+                float t = (n - 0.5f) / span;  // 0: 탄환 쪽, 1: 꼬리 끝
+                Vector2 b = ToPreview(rect, bullet.trail[n]);
+                float width = Mathf.Lerp(definition.trailStartWidth, definition.trailEndWidth, t) * bullet.size * pixelsPerUnit;
+                Handles.color = definition.TrailColorAt(t);
+                Handles.DrawAAPolyLine(Mathf.Max(1f, width), a, b);
+                a = b;
+            }
+        }
+
         for (int i = 0; i < bullets.Count; i++)
         {
             Bullet bullet = bullets[i];

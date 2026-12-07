@@ -15,7 +15,7 @@ MonoBehaviour:
   displayName: "\uBC14\uC774\uB7EC\uC2A4: \uC138 \uAC08\uB798"
   volleys:
   - label: "\uC138 \uAC08\uB798"
-    bullet: {fileID: 11400000, guid: 75b4c677f2664504b83fcc93c3fd17b1, type: 2}
+    bullet: {fileID: 11400000, guid: 32913d0836b57594d96ecdf249bf1b58, type: 2}
     startDelay: 0
     shots: 1
     interval: 10
@@ -27,7 +27,7 @@ MonoBehaviour:
     spread: 100
     anglePerShot: 0
     offset: {x: 0, y: 0}
-    speedScale: 0.5
+    speedScale: 1
     speedPerBullet: 0
     speedPerShot: 0
     sizeScale: 1

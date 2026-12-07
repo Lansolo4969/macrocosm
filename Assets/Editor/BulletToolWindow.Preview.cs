@@ -11,7 +11,7 @@ public partial class BulletToolWindow
 
     readonly BulletSimulator sim = new BulletSimulator();
 
-    Vector2 previewStart = new Vector2(0f, 3.5f);
+    Vector2 previewStart = new Vector2(0f, 2.3f);   // 1.4배 판(세로 ±3.57) 안쪽
     bool previewAimAtTarget = true;
     bool previewPlaying = true;
     bool previewLoop = true;
@@ -19,6 +19,7 @@ public partial class BulletToolWindow
     bool showEnemy = true;
     bool firedOnce;
     float previewSpeed = 1f;
+    const float PreviewScale = 1.4f;   // 미리보기 배율: 판과 벽이 1/1.4로 좁아지고 1.4배로 확대돼 보인다
     float simTime;
     double lastTime;
     int refireWait;
@@ -45,7 +46,7 @@ public partial class BulletToolWindow
     void Update()
     {
         double now = EditorApplication.timeSinceStartup;
-        float elapsed = Mathf.Min((float)(now - lastTime), 0.1f);
+        float elapsed = Mathf.Min((float)(now - lastTime), 0.25f); // 에디터가 드물게 불러도 게임과 같은 속도로 흐르게 한다
         lastTime = now;
 
         if (!previewPlaying || !HasSubject) return;
@@ -63,6 +64,7 @@ public partial class BulletToolWindow
 
     void StepPreview()
     {
+        BulletSimulator.ViewScale = PreviewScale;
         if (!HasSubject) return;
 
         // 다 쏘고 화면도 비면 잠깐 쉬었다가 다시 쏜다
@@ -108,9 +110,12 @@ public partial class BulletToolWindow
         EditorGUILayout.BeginVertical(GUILayout.Width(PreviewWidth));
         EditorGUILayout.LabelField("미리보기", headerStyle);
 
+        BulletSimulator.ViewScale = PreviewScale;
         float height = (PreviewWidth - 10f) * BulletSimulator.FieldHalfHeight / BulletSimulator.FieldHalfWidth;
         Rect rect = GUILayoutUtility.GetRect(PreviewWidth - 10f, height, GUILayout.ExpandWidth(false));
         EditorGUI.DrawRect(rect, new Color(0.05f, 0.05f, 0.08f, 1f));
+        BulletSimulator.ViewScale = PreviewScale;
+        BulletSimulator.SetView(1f, Vector2.zero);
 
         HandlePreviewInput(rect);
 
@@ -203,7 +208,7 @@ public partial class BulletToolWindow
 
     void FireInGame()
     {
-        var from = new Vector2(0f, BulletSimulator.FieldHalfHeight - 1f);
+        var from = new Vector2(0f, PlayField.HalfHeight - 1f);
         if (PatternMode)
         {
             PatternEmitter.Fire(selectedPattern, from);

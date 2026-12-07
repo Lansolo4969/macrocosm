@@ -1,0 +1,85 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 25edfda1cc33dc947b2f43112f9e53b0, type: 3}
+  m_Name: Bullet_Arrow 1
+  m_EditorClassIdentifier: Assembly-CSharp::BulletDefinition
+  displayName: "\uAC10\uC18D\uD0C4\uD6582"
+  sprite: {fileID: 21300000, guid: c00f279ff9da6594e8935843ef0e9e4f, type: 3}
+  color: {r: 1, g: 1, b: 1, a: 1}
+  scale: 1
+  faceDirection: 1
+  spinPerFrame: 0
+  trail: 1
+  trailTime: 0.5
+  trailStartWidth: 0.2
+  trailEndWidth: 0
+  trailGradient:
+    serializedVersion: 2
+    key0: {r: 0.9991268, g: 1, b: 0, a: 0.8}
+    key1: {r: 1, g: 1, b: 1, a: 0}
+    key2: {r: 0, g: 0, b: 0, a: 0}
+    key3: {r: 0, g: 0, b: 0, a: 0}
+    key4: {r: 0, g: 0, b: 0, a: 0}
+    key5: {r: 0, g: 0, b: 0, a: 0}
+    key6: {r: 0, g: 0, b: 0, a: 0}
+    key7: {r: 0, g: 0, b: 0, a: 0}
+    ctime0: 0
+    ctime1: 65535
+    ctime2: 0
+    ctime3: 0
+    ctime4: 0
+    ctime5: 0
+    ctime6: 0
+    ctime7: 0
+    atime0: 0
+    atime1: 58982
+    atime2: 0
+    atime3: 0
+    atime4: 0
+    atime5: 0
+    atime6: 0
+    atime7: 0
+    m_Mode: 0
+    m_ColorSpace: 0
+    m_NumColorKeys: 2
+    m_NumAlphaKeys: 2
+  trailTint: 1
+  trailMaterial: {fileID: 10754, guid: 0000000000000000f000000000000000, type: 0}
+  damage: 3
+  hitRadius: 0.06
+  edible: 1
+  mass: 1
+  speed: 0.1
+  acceleration: -0.003
+  minSpeed: 0
+  maxSpeed: 1
+  turnPerFrame: 0
+  sideSpeed: 0
+  sideAcceleration: 0
+  homing: 1
+  turnRate: 0
+  homingDelay: 0
+  homingFrames: 0
+  despawnOutside: 1
+  outsideMargin: 1
+  lifetimeFrames: 0
+  despawnOnHit: 1
+  despawnWhenStopped: 1
+  wall: 0
+  wallBounces: 1
+  emitOn: 1
+  emissions: []
+  endEffect: {fileID: 3370508629675060773, guid: 248ee1c0d41e37a409556662472d0a35,
+    type: 3}
+  effectOn: 39
+  aiNotes: 
+  prefab: {fileID: 7464459857328485866, guid: a21afe3b09169684b88c9853f7dd3b12, type: 3}

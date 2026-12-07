@@ -12,26 +12,26 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ceb057c202a9020498e71140445de09a, type: 3}
   m_Name: Pattern
   m_EditorClassIdentifier: Assembly-CSharp::BulletPattern
-  displayName: "\uC0C8 \uD328\uD134"
+  displayName: "U\uC790\uBCA0\uAE30"
   volleys:
   - label: "\uBC1C\uC0AC \uBB36\uC74C"
-    bullet: {fileID: 11400000, guid: 768f2149d183af9458a663e898b99327, type: 2}
+    bullet: {fileID: 11400000, guid: 32913d0836b57594d96ecdf249bf1b58, type: 2}
     startDelay: 0
-    shots: 1
-    interval: 10
+    shots: 8
+    interval: 1
     bulletDelay: 0
-    aim: 0
+    aim: 1
     aimEveryShot: 1
     angle: 0
     count: 1
     spread: 0
-    anglePerShot: 0
+    anglePerShot: -20
     offset: {x: 0, y: 0}
-    speedScale: 1
+    speedScale: 1.5
     speedPerBullet: 0
     speedPerShot: 0
-    sizeScale: 1
-    turnPerFrame: 0
-    mirrorTurn: 0
+    sizeScale: 1.4
+    turnPerFrame: 6
+    mirrorTurn: 1
     sideSpeed: 0
   aiNotes: 

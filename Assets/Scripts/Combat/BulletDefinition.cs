@@ -23,6 +23,13 @@ public enum BulletWall
     Bounce = 2,      // 튕긴다
 }
 
+/// <summary>방출 목록의 한 줄이 언제 탄환을 내보내는지.</summary>
+public enum EmissionTrigger
+{
+    OnEnd = 0,        // 사라질 때 한 번(어떤 까닭에 방출할지는 emitOn이 정한다)
+    WhileMoving = 1,  // 날아가는 동안 일정한 간격으로 계속
+}
+
 /// <summary>방출하는 탄환의 기준 방향.</summary>
 public enum BulletAim
 {
@@ -63,6 +70,12 @@ public class BulletDefinition : ScriptableObject
     public class Emission
     {
         public BulletDefinition bullet;
+        [Tooltip("사라질 때 한 번 방출할지, 날아가는 동안 계속 방출할지")]
+        public EmissionTrigger trigger = EmissionTrigger.OnEnd;
+        [Tooltip("이동 중 방출: 몇 프레임마다 내보낼지")]
+        [Min(1)] public int interval = 6;
+        [Tooltip("이동 중 방출: 발사되고 이 프레임이 지난 뒤부터 내보낸다")]
+        [Min(0)] public int startDelay;
         [Min(1)] public int count = 1;
         public BulletAim aim = BulletAim.Forward;
         [Tooltip("기준 방향에서 돌리는 각도(시계 반대 방향이 +)")]
@@ -82,11 +95,41 @@ public class BulletDefinition : ScriptableObject
     public bool faceDirection = true;
     [Tooltip("프레임마다 도는 각도. 방향을 향하는 탄환에는 쓰지 않는다.")]
     public float spinPerFrame;
+
+    // ---- 궤적(트레일) ----
     public bool trail = true;
+    [Tooltip("궤적이 남아 있는 시간(초). 길수록 꼬리가 길다.")]
+    [Min(0.01f)] public float trailTime = 0.2f;
+    [Tooltip("탄환 쪽 궤적 굵기(크기 배율 1일 때, 월드 유닛)")]
+    [Min(0f)] public float trailStartWidth = 0.1f;
+    [Tooltip("꼬리 끝의 궤적 굵기")]
+    [Min(0f)] public float trailEndWidth = 0.01f;
+    [Tooltip("탄환 쪽(왼쪽)에서 꼬리 끝(오른쪽)까지의 색과 투명도")]
+    public Gradient trailGradient = DefaultTrailGradient();
+    [Tooltip("켜면 위 색에 탄환의 색을 곱한다(흰 그라디언트 + 탄환 색 = 탄환 색 궤적)")]
+    public bool trailTint = true;
+    [Tooltip("궤적 머티리얼. 비워 두면 공용 프리팹의 머티리얼을 쓴다.")]
+    public Material trailMaterial;
+
+    static Gradient DefaultTrailGradient()
+    {
+        var gradient = new Gradient();
+        gradient.SetKeys(
+            new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+            new[] { new GradientAlphaKey(0.8f, 0f), new GradientAlphaKey(0f, 0.9f) });
+        return gradient;
+    }
+
+    /// <summary>나이 t(0 = 탄환 쪽, 1 = 꼬리 끝)에서의 궤적 색.</summary>
+    public Color TrailColorAt(float t)
+    {
+        Color c = trailGradient != null ? trailGradient.Evaluate(t) : Color.white;
+        return trailTint ? c * color : c;
+    }
 
     // ---- 판정 ----
     public int damage = 3;
-    public float hitRadius = 0.1f;
+    public float hitRadius = 0.06f;
     public bool edible = true;
     [Tooltip("삼켰다 뱉을 때의 질량(충돌 피해 = 질량의 합 × 속도)")]
     public int mass = 1;
@@ -194,8 +237,44 @@ public class BulletDefinition : ScriptableObject
         for (int i = 0; i < emissions.Count; i++)
         {
             Emission emission = emissions[i];
-            if (emission.bullet == null) continue;
+            if (emission.bullet == null || emission.trigger != EmissionTrigger.OnEnd) continue;
+            AddEmission(emission, direction, position, target, results);
+        }
+    }
 
+    /// <summary>
+    /// 날아가는 동안 frame 프레임째(발사 직후가 0)에 방출할 탄환과 방향들을 results에 담는다.
+    /// 게임과 툴의 미리보기가 같이 쓴다.
+    /// </summary>
+    public void CollectMovingEmissions(int frame, Vector2 direction, Vector2 position, Vector2 target,
+        List<(BulletDefinition bullet, Vector2 direction, float speedScale)> results)
+    {
+        for (int i = 0; i < emissions.Count; i++)
+        {
+            Emission emission = emissions[i];
+            if (emission.bullet == null || emission.trigger != EmissionTrigger.WhileMoving) continue;
+            if (frame < emission.startDelay || (frame - emission.startDelay) % Mathf.Max(1, emission.interval) != 0) continue;
+            AddEmission(emission, direction, position, target, results);
+        }
+    }
+
+    /// <summary>날아가는 동안 방출하는 줄이 있는지.</summary>
+    public bool EmitsWhileMoving
+    {
+        get
+        {
+            for (int i = 0; i < emissions.Count; i++)
+            {
+                if (emissions[i].bullet != null && emissions[i].trigger == EmissionTrigger.WhileMoving) return true;
+            }
+            return false;
+        }
+    }
+
+    static void AddEmission(Emission emission, Vector2 direction, Vector2 position, Vector2 target,
+        List<(BulletDefinition bullet, Vector2 direction, float speedScale)> results)
+    {
+        {
             Vector2 basis;
             switch (emission.aim)
             {

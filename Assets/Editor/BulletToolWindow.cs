@@ -21,6 +21,7 @@ public partial class BulletToolWindow : EditorWindow
     static readonly string[] TabLabels = { "탄환", "탄막 패턴" };
     static readonly string[] EndLabels = { "시간이 다 됨", "플레이어 명중", "벽에 닿아 소멸", "화면 밖으로 나감", "삼켜짐", "속도가 0이 됨" };
     static readonly string[] WallLabels = { "지나감", "닿으면 소멸", "튕김" };
+    static readonly string[] TriggerLabels = { "사라질 때", "이동 중 계속" };
     static readonly string[] AimLabels = { "날아가던 방향", "플레이어 쪽", "화면 아래쪽" };
     static readonly string[] PatternAimLabels = { "플레이어 쪽", "화면 아래쪽" };
 
@@ -219,6 +220,7 @@ public partial class BulletToolWindow : EditorWindow
         if (definition.homing) parts.Add("유도");
         if (definition.turnPerFrame != 0f || definition.sideSpeed != 0f || definition.sideAcceleration != 0f) parts.Add("휨");
         if (definition.wall == BulletWall.Bounce) parts.Add("튕김");
+        if (definition.EmitsWhileMoving) parts.Add("흩뿌림");
         if (definition.emissions.Count > 0) parts.Add("방출 " + definition.emissions.Count);
         return string.Join(" · ", parts);
     }
@@ -272,7 +274,18 @@ public partial class BulletToolWindow : EditorWindow
         {
             Field(serialized, "spinPerFrame", "회전(도/프레임)");
         }
+
+        Header("궤적(트레일)");
         Field(serialized, "trail", "궤적 표시");
+        using (new EditorGUI.DisabledScope(!selected.trail))
+        {
+            Field(serialized, "trailTime", "길이(초)");
+            Field(serialized, "trailStartWidth", "탄환 쪽 굵기");
+            Field(serialized, "trailEndWidth", "꼬리 끝 굵기");
+            Field(serialized, "trailGradient", "색(탄환 쪽 → 꼬리 끝)");
+            Field(serialized, "trailTint", "탄환 색을 곱함");
+            Field(serialized, "trailMaterial", "머티리얼(비우면 기본)");
+        }
 
         Header("판정");
         Field(serialized, "damage", "피해량");
@@ -327,9 +340,10 @@ public partial class BulletToolWindow : EditorWindow
             Field(serialized, "wallBounces", "   튕기는 횟수");
         }
 
-        Header("사라질 때 방출하는 탄환");
+        Header("방출하는 탄환");
+        EditorGUILayout.LabelField("줄마다 '사라질 때' 한 번 방출할지, '이동 중 계속' 일정한 간격으로 방출할지 고릅니다.", EditorStyles.wordWrappedMiniLabel);
         SerializedProperty emitOn = serialized.FindProperty("emitOn");
-        emitOn.intValue = EditorGUILayout.MaskField(new GUIContent("방출하는 경우", "어떤 까닭으로 사라질 때 방출할지(여러 개 선택 가능)"), emitOn.intValue, EndLabels);
+        emitOn.intValue = EditorGUILayout.MaskField(new GUIContent("사라질 때 방출하는 경우", "'사라질 때' 줄들이 어떤 까닭으로 사라질 때 방출할지(여러 개 선택 가능)"), emitOn.intValue, EndLabels);
         DrawEmissions(serialized.FindProperty("emissions"));
 
         Header("사라질 때 이펙트");
@@ -399,6 +413,16 @@ public partial class BulletToolWindow : EditorWindow
             }
             EditorGUILayout.EndHorizontal();
 
+            SerializedProperty trigger = element.FindPropertyRelative("trigger");
+            trigger.enumValueIndex = EditorGUILayout.Popup(new GUIContent("방출 조건", trigger.tooltip), trigger.enumValueIndex, TriggerLabels);
+            if (trigger.enumValueIndex == (int)EmissionTrigger.WhileMoving)
+            {
+                SerializedProperty interval = element.FindPropertyRelative("interval");
+                EditorGUILayout.PropertyField(interval, new GUIContent("   간격(프레임)", interval.tooltip));
+                EditorGUILayout.LabelField(" ", "초당 " + (50f / Mathf.Max(1, interval.intValue)).ToString("0.#") + "번", EditorStyles.miniLabel);
+                Field(element, "startDelay", "   시작까지(프레임)");
+            }
+
             Field(element, "count", "개수");
             SerializedProperty aim = element.FindPropertyRelative("aim");
             aim.enumValueIndex = EditorGUILayout.Popup("기준 방향", aim.enumValueIndex, AimLabels);
@@ -419,6 +443,9 @@ public partial class BulletToolWindow : EditorWindow
             added.FindPropertyRelative("angle").floatValue = 0f;
             added.FindPropertyRelative("spread").floatValue = 0f;
             added.FindPropertyRelative("speedScale").floatValue = 1f;
+            added.FindPropertyRelative("trigger").enumValueIndex = 0;
+            added.FindPropertyRelative("interval").intValue = 6;
+            added.FindPropertyRelative("startDelay").intValue = 0;
         }
     }
 

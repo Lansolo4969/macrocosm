@@ -1,0 +1,67 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5e76344bc7e173941a5cdd97c77de2ef, type: 3}
+  m_Name: Enemy_Virus_1_2
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyDefinition
+  displayName: "\uBC14\uC774\uB7EC\uC2A4 1_2"
+  prefab: {fileID: 197207587853300614, guid: 5da7b7f47ca2a774bb3db697d5cc1d9d, type: 3}
+  color: {r: 1, g: 1, b: 1, a: 1}
+  idleAnimation: {fileID: 7400000, guid: a0e70d23c4fa79045906f38b05bbdef8, type: 2}
+  useAnimator: 1
+  maxHp: 40
+  mass: 2
+  killScore: 100
+  contactDamage: 5
+  contactSelfDamage: 10
+  enterSpeed: 0.06
+  move: 0
+  moveSpeed: 0.035
+  areaCenter: {x: 0, y: 1.35}
+  areaSize: {x: 5.4, y: 4.7}
+  pauseFrames: {x: 0, y: 40}
+  keepDistance: 2.5
+  bobHeight: 0.08
+  bobFrames: 120
+  actionOrder: 0
+  firstActionDelay: 60
+  actionGap: {x: 100, y: 250}
+  actions:
+  - label: "\uD328\uD134 1"
+    animation: {fileID: 7400000, guid: 4bfbd972e5c38c24e882e0d17c46fb81, type: 2}
+    pattern: {fileID: 11400000, guid: 27a3959b5540f7e4393e57fcf5b4183d, type: 2}
+    fireFrame: 47
+    duration: 110
+    facePlayer: 1
+    stopMoving: 1
+    weight: 1
+    timingFromEvents: 1
+  - label: "\uD328\uD134 2"
+    animation: {fileID: 7400000, guid: a2c2d22339521e843b5aef700710027a, type: 2}
+    pattern: {fileID: 11400000, guid: 0ae1306e915ca6546b7a4494360a7525, type: 2}
+    fireFrame: 47
+    duration: 123
+    facePlayer: 1
+    stopMoving: 1
+    weight: 1
+    timingFromEvents: 1
+  - label: "\uD328\uD134 3"
+    animation: {fileID: 7400000, guid: 7433e7cbdd7e6534f92fcdd93d34e3a1, type: 2}
+    pattern: {fileID: 11400000, guid: aa966c9e6dd125c47a96a42c4a3b06c1, type: 2}
+    fireFrame: 47
+    duration: 152
+    facePlayer: 1
+    stopMoving: 1
+    weight: 999
+    timingFromEvents: 1
+  aiNotes: "virus_1_2. \uD3C9\uC18C 0000\u21940001. \uD589\uB3D9 \uC804 0002\u21940003
+    \uAE5C\uBE61\uC784 \uD6C4 \uD328\uD134 \uC2DC\uC804. \uD328\uD1341 = 0004~0017,
+    \uD328\uD1342 = 0004~0020, \uD328\uD1343 = 0004~0027 \uC560\uB2C8\uBA54\uC774\uC158."

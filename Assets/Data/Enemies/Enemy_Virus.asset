@@ -32,7 +32,7 @@ MonoBehaviour:
   bobFrames: 120
   actionOrder: 0
   firstActionDelay: 60
-  actionGap: {x: 80, y: 200}
+  actionGap: {x: 100, y: 250}
   actions:
   - label: "\uC870\uC900 1\uBC1C"
     animation: {fileID: 7400000, guid: 61666eec1cd2e45419ead4ec4eb19aa6, type: 2}

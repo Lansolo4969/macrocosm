@@ -78,6 +78,14 @@ public class FxSpawner : MonoBehaviour
         Spawn(damageNumber, position, Quaternion.identity).Show(amount);
     }
 
+    /// <summary>글씨를 띄운다(데미지 숫자와 같은 폰트).</summary>
+    public DamageNumber SpawnText(Vector2 position, string message, Color color, float scale, int lifetime)
+    {
+        DamageNumber number = Spawn(damageNumber, position, Quaternion.identity);
+        number.ShowText(message, color, scale, lifetime);
+        return number;
+    }
+
     public void SpawnBulletHit(Vector2 position)
     {
         Spawn(bulletHit, position, Quaternion.identity);

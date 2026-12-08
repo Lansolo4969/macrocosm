@@ -40,6 +40,16 @@ public class EnemyToolWindow : EditorWindow
     double lastTime;
     string lastFired = "";
 
+    // 콤보 타임 탭
+    static readonly string[] TabLabels = { "적", "콤보 타임" };
+    static readonly string[] ComboKindLabels = { "메모만(구현 전 · AI 설명)", "모여서 기 모아 패턴 시전" };
+    static readonly string[] FormationLabels = { "십자(+)", "X자", "매번 무작위" };
+    int tab;
+    int comboIndex;
+    SerializedObject rosterSerialized;
+    Vector2 comboListScroll;
+    Vector2 comboEditScroll;
+
     [MenuItem("Tools/적 에디터")]
     static void Open()
     {
@@ -94,11 +104,179 @@ public class EnemyToolWindow : EditorWindow
             headerStyle = new GUIStyle(EditorStyles.boldLabel) { fontSize = 13 };
         }
 
+        EditorGUILayout.BeginHorizontal(EditorStyles.toolbar);
+        tab = GUILayout.Toolbar(tab, TabLabels, EditorStyles.toolbarButton, GUILayout.Width(220f));
+        GUILayout.FlexibleSpace();
+        EditorGUILayout.EndHorizontal();
+
+        if (tab == 1)
+        {
+            DrawCombos();
+            return;
+        }
+
         EditorGUILayout.BeginHorizontal();
         DrawList();
         DrawEditor();
         DrawPreview();
         EditorGUILayout.EndHorizontal();
+    }
+
+    // ---- 콤보 타임 탭 ----
+
+    EnemyRoster EnsureRoster()
+    {
+        if (roster == null)
+        {
+            roster = AssetDatabase.LoadAssetAtPath<EnemyRoster>(RosterPath);
+        }
+        if (roster == null)
+        {
+            roster = CreateInstance<EnemyRoster>();
+            AssetDatabase.CreateAsset(roster, RosterPath);
+            AssetDatabase.SaveAssets();
+        }
+        if (rosterSerialized == null || rosterSerialized.targetObject != roster)
+        {
+            rosterSerialized = new SerializedObject(roster);
+        }
+        return roster;
+    }
+
+    void DrawCombos()
+    {
+        EnsureRoster();
+        rosterSerialized.Update();
+        SerializedProperty list = rosterSerialized.FindProperty("combos");
+        comboIndex = Mathf.Clamp(comboIndex, 0, Mathf.Max(0, list.arraySize - 1));
+
+        EditorGUILayout.BeginHorizontal();
+
+        // 왼쪽: 목록
+        EditorGUILayout.BeginVertical(GUILayout.Width(ListWidth));
+        EditorGUILayout.BeginHorizontal(EditorStyles.toolbar);
+        if (GUILayout.Button("새 콤보", EditorStyles.toolbarButton))
+        {
+            Undo.RecordObject(roster, "콤보 추가");
+            roster.combos.Add(new ComboDefinition());
+            EditorUtility.SetDirty(roster);
+            rosterSerialized.Update();
+            comboIndex = roster.combos.Count - 1;
+            GUI.FocusControl(null);
+        }
+        using (new EditorGUI.DisabledScope(list.arraySize == 0))
+        {
+            if (GUILayout.Button("복제", EditorStyles.toolbarButton))
+            {
+                Undo.RecordObject(roster, "콤보 복제");
+                ComboDefinition copy = JsonUtility.FromJson<ComboDefinition>(JsonUtility.ToJson(roster.combos[comboIndex]));
+                copy.pattern = roster.combos[comboIndex].pattern;
+                copy.name += " 복사";
+                roster.combos.Insert(comboIndex + 1, copy);
+                EditorUtility.SetDirty(roster);
+                rosterSerialized.Update();
+                comboIndex++;
+                GUI.FocusControl(null);
+            }
+            if (GUILayout.Button("삭제", EditorStyles.toolbarButton)
+                && EditorUtility.DisplayDialog("콤보 삭제", "'" + roster.combos[comboIndex].name + "' 콤보를 지울까요?", "삭제", "취소"))
+            {
+                Undo.RecordObject(roster, "콤보 삭제");
+                roster.combos.RemoveAt(comboIndex);
+                EditorUtility.SetDirty(roster);
+                rosterSerialized.Update();
+                comboIndex = Mathf.Max(0, comboIndex - 1);
+                GUI.FocusControl(null);
+            }
+        }
+        EditorGUILayout.EndHorizontal();
+
+        list = rosterSerialized.FindProperty("combos");
+        comboListScroll = EditorGUILayout.BeginScrollView(comboListScroll);
+        for (int i = 0; i < roster.combos.Count; i++)
+        {
+            ComboDefinition combo = roster.combos[i];
+            Rect row = GUILayoutUtility.GetRect(ListWidth - 20f, 38f);
+            if (i == comboIndex) EditorGUI.DrawRect(row, new Color(0.24f, 0.48f, 0.9f, 0.45f));
+            GUI.Label(new Rect(row.x + 6f, row.y + 2f, row.width - 8f, 18f), combo.name, EditorStyles.boldLabel);
+            string who = combo.enemy != null ? combo.enemy.displayName : "같은 적";
+            string summary = combo.kind == ComboKind.Memo ? "메모(구현 전)" : (who + " " + combo.enemyCount + "마리 · " + (combo.Playable ? "게임에서 발동" : "꺼짐/패턴 없음"));
+            GUI.Label(new Rect(row.x + 6f, row.y + 19f, row.width - 8f, 16f), summary, EditorStyles.miniLabel);
+            if (Event.current.type == EventType.MouseDown && row.Contains(Event.current.mousePosition))
+            {
+                comboIndex = i;
+                GUI.FocusControl(null);
+                Event.current.Use();
+                Repaint();
+            }
+        }
+        EditorGUILayout.EndScrollView();
+        EditorGUILayout.EndVertical();
+
+        // 오른쪽: 편집
+        EditorGUILayout.BeginVertical();
+        comboEditScroll = EditorGUILayout.BeginScrollView(comboEditScroll, false, false, GUIStyle.none, GUI.skin.verticalScrollbar, GUIStyle.none);
+        EditorGUIUtility.wideMode = true;
+        if (list.arraySize == 0)
+        {
+            EditorGUILayout.HelpBox("콤보가 없어요. '새 콤보'로 추가하세요.", MessageType.Info);
+        }
+        else
+        {
+            SerializedProperty item = list.GetArrayElementAtIndex(comboIndex);
+            EditorGUIUtility.labelWidth = 150f;
+
+            Header("콤보");
+            Field(item, "name", "이름");
+            Field(item, "enabled", "게임에서 발동");
+            SerializedProperty kind = item.FindPropertyRelative("kind");
+            kind.enumValueIndex = EditorGUILayout.Popup(new GUIContent("종류"), kind.enumValueIndex, ComboKindLabels);
+
+            if (kind.enumValueIndex == (int)ComboKind.Memo)
+            {
+                EditorGUILayout.HelpBox("아직 구현되지 않은 콤보예요. 아래에 어떤 콤보인지 적어 두고, 나중에 AI에게 이 콤보를 구현해 달라고 부탁하세요. 게임에서는 발동하지 않아요.", MessageType.Info);
+                Field(item, "enemy", "콤보를 쓰는 적");
+            }
+            else
+            {
+                Header("발동 조건");
+                Field(item, "enemy", "콤보를 쓰는 적");
+                if (item.FindPropertyRelative("enemy").objectReferenceValue == null)
+                {
+                    EditorGUILayout.HelpBox("비워 두면 같은 종류의 적이면 어떤 적이든 모여서 발동해요.", MessageType.None);
+                }
+                Field(item, "enemyCount", "필요한 같은 적 수(쉬는 적)");
+                Field(item, "cooldown", "재발동 대기(프레임)");
+                Field(item, "weight", "비중");
+
+                Header("모이기");
+                SerializedProperty formation = item.FindPropertyRelative("formation");
+                formation.enumValueIndex = EditorGUILayout.Popup(new GUIContent("모양"), formation.enumValueIndex, FormationLabels);
+                Field(item, "center", "중심");
+                Field(item, "radius", "중심과의 거리");
+                Field(item, "gatherTimeout", "모이기 최대 시간(프레임)");
+
+                Header("기 모으기와 시전");
+                Field(item, "chargeFrames", "기 모으는 시간(프레임)");
+                EditorGUILayout.LabelField(" ", (item.FindPropertyRelative("chargeFrames").intValue / 50f).ToString("0.##") + "초", EditorStyles.miniLabel);
+                Field(item, "energyColor", "기 색");
+                Field(item, "pattern", "시전할 탄막 패턴");
+                if (item.FindPropertyRelative("pattern").objectReferenceValue == null)
+                {
+                    EditorGUILayout.HelpBox("탄막 패턴이 비어 있으면 발동하지 않아요.", MessageType.Warning);
+                }
+            }
+
+            Header("AI 작업 메모");
+            SerializedProperty notes = item.FindPropertyRelative("aiNotes");
+            notes.stringValue = EditorGUILayout.TextArea(notes.stringValue, new GUIStyle(EditorStyles.textArea) { wordWrap = true }, GUILayout.MinHeight(140f));
+            EditorGUIUtility.labelWidth = 0f;
+        }
+        EditorGUILayout.EndScrollView();
+        EditorGUILayout.EndVertical();
+
+        EditorGUILayout.EndHorizontal();
+        rosterSerialized.ApplyModifiedProperties();
     }
 
     // ---- 왼쪽: 목록 ----
@@ -233,6 +411,7 @@ public class EnemyToolWindow : EditorWindow
         Field("prefab", "몸 프리팹");
         Field("color", "색");
         Field("idleAnimation", "평소 애니메이션");
+        Field("useAnimator", "애니메이터 컨트롤러로 재생");
 
         Header("게임에 등장");
         bool inRoster = InRoster(selected);
@@ -345,6 +524,14 @@ public class EnemyToolWindow : EditorWindow
 
                 SerializedProperty duration = action.FindPropertyRelative("duration");
                 var clip = action.FindPropertyRelative("animation").objectReferenceValue as AnimationClip;
+                Field(action, "timingFromEvents", "이벤트로 타이밍 맞추기");
+                bool fromEvents = action.FindPropertyRelative("timingFromEvents").boolValue;
+                if (fromEvents)
+                {
+                    EnemyDefinition.Action live = selected.actions[i];
+                    EditorGUILayout.HelpBox("애니메이션 이벤트에서 읽어요 · 시전 " + live.FireFrame + "프레임 · 끝 " + live.Duration + "프레임\n(Attack 또는 Fire 이벤트 = 패턴 시전, Ani_End 이벤트 = 행동 끝. 이벤트가 없으면 아래 값을 써요)", MessageType.None);
+                }
+                EditorGUI.BeginDisabledGroup(fromEvents);
                 EditorGUILayout.BeginHorizontal();
                 EditorGUILayout.PropertyField(duration, new GUIContent("행동 길이(프레임)", duration.tooltip));
                 using (new EditorGUI.DisabledScope(clip == null))
@@ -362,6 +549,7 @@ public class EnemyToolWindow : EditorWindow
                 {
                     EditorGUILayout.HelpBox("시전 시점이 행동 길이보다 늦어서 패턴이 나가지 않습니다.", MessageType.Warning);
                 }
+                EditorGUI.EndDisabledGroup();
                 Field(action, "facePlayer", "플레이어 쪽을 봄");
                 Field(action, "stopMoving", "행동 중 이동을 멈춤");
                 Field(action, "weight", "비중(무작위일 때)");

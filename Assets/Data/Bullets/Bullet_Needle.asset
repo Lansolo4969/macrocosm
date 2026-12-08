@@ -15,7 +15,7 @@ MonoBehaviour:
   displayName: "\uD3ED\uBC1C\uD0C4\uD658"
   sprite: {fileID: 21300000, guid: 67dd2a6aefa6f934d957c2bac2f16c32, type: 3}
   color: {r: 1, g: 1, b: 1, a: 1}
-  scale: 2
+  scale: 3
   faceDirection: 1
   spinPerFrame: 0
   trail: 1
@@ -96,7 +96,10 @@ MonoBehaviour:
     angle: 0
     spread: 360
     speedScale: 1
-  endEffect: {fileID: 0}
+  endEffect: {fileID: 3370508629675060773, guid: 399b99d06c470a744a675130c08ab9c3,
+    type: 3}
+  endEffectTintMode: 2
+  endEffectTint: {r: 1, g: 1, b: 0, a: 1}
   effectOn: 39
   aiNotes: 
   prefab: {fileID: 7464459857328485866, guid: a21afe3b09169684b88c9853f7dd3b12, type: 3}

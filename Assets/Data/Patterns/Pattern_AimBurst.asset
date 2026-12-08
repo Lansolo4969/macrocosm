@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb057c202a9020498e71140445de09a, type: 3}
+  m_Name: Pattern_AimBurst
+  m_EditorClassIdentifier: Assembly-CSharp::BulletPattern
+  displayName: "\uBD88\uAF43\uB180\uC774"
+  volleys:
+  - label: "\uC870\uC900 \uD3ED\uBC1C\uD0C4"
+    bullet: {fileID: 11400000, guid: 8619e50971e96274fba72f1fb1799224, type: 2}
+    startDelay: 0
+    shots: 1
+    interval: 10
+    bulletDelay: 0
+    aim: 0
+    aimEveryShot: 1
+    angle: 0
+    count: 1
+    spread: 0
+    anglePerShot: 0
+    offset: {x: 0, y: 0}
+    speedScale: 1
+    speedPerBullet: 0
+    speedPerShot: 0
+    sizeScale: 1
+    turnPerFrame: 0
+    mirrorTurn: 0
+    sideSpeed: 0
+  aiNotes: "\uCF64\uBCF4 \uD0C0\uC784 \uC911\uC2EC\uC5D0\uC11C \uC2DC\uC804. \uD070
+    \uB178\uB780 \uD0C4 \uD558\uB098\uB97C \uD50C\uB808\uC774\uC5B4\uC5D0\uAC8C \uC3D8\uACE0,
+    \uBA48\uCD94\uBA74 \uC0AC\uBC29\uC73C\uB85C \uD130\uC9C4\uB2E4."

@@ -248,7 +248,8 @@ public class DefinedBullet : MonoBehaviour, IEatable
         Vector2 position = tf.position;
         if (definition.ShowsEffect(reason))
         {
-            Instantiate(definition.endEffect, position, Quaternion.identity, RuntimeGroup.Effects);
+            GameObject effect = Instantiate(definition.endEffect, position, Quaternion.identity, RuntimeGroup.Effects);
+            FxTint.Apply(effect, definition.endEffectTintMode, definition.endEffectTint);
         }
 
         if (generation < MaxGeneration)

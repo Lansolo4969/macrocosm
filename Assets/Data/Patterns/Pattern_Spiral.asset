@@ -17,8 +17,8 @@ MonoBehaviour:
   - label: "\uC18C\uC6A9\uB3CC\uC774"
     bullet: {fileID: 11400000, guid: 75b4c677f2664504b83fcc93c3fd17b1, type: 2}
     startDelay: 0
-    shots: 10
-    interval: 4
+    shots: 18
+    interval: 6
     bulletDelay: 0
     aim: 1
     aimEveryShot: 1

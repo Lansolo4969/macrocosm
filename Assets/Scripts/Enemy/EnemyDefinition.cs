@@ -45,6 +45,42 @@ public class EnemyDefinition : ScriptableObject
         public bool stopMoving = true;
         [Tooltip("무작위로 고를 때의 비중. 클수록 자주 나온다.")]
         [Min(0f)] public float weight = 1f;
+        [Tooltip("켜면 시전 시점과 행동 길이를 애니메이션 이벤트에서 읽는다. Attack…/Fire 이벤트 = 패턴 시전, Ani_End 이벤트 = 행동 끝. 이벤트가 없으면 아래 프레임 값을 쓴다.")]
+        public bool timingFromEvents;
+
+        /// <summary>실제로 쓰는 패턴 시전 시점(프레임).</summary>
+        public int FireFrame
+        {
+            get
+            {
+                if (timingFromEvents && FindEvent(true, out float time)) return Mathf.RoundToInt(time / Time.fixedDeltaTime);
+                return fireFrame;
+            }
+        }
+
+        /// <summary>실제로 쓰는 행동 길이(프레임).</summary>
+        public int Duration
+        {
+            get
+            {
+                if (timingFromEvents && FindEvent(false, out float time)) return Mathf.Max(1, Mathf.RoundToInt(time / Time.fixedDeltaTime));
+                return duration;
+            }
+        }
+
+        // fire면 첫 발사 이벤트(Attack…, Fire), 아니면 Ani_End 이벤트의 시간(초)
+        bool FindEvent(bool fire, out float time)
+        {
+            time = 0f;
+            if (animation == null) return false;
+            foreach (AnimationEvent e in animation.events)
+            {
+                string name = e.functionName;
+                bool match = fire ? (name == "Fire" || name.StartsWith("Attack")) : name == "Ani_End";
+                if (match) { time = e.time; return true; }
+            }
+            return false;
+        }
     }
 
     // ---- 생김새 ----
@@ -54,6 +90,8 @@ public class EnemyDefinition : ScriptableObject
     public Color color = Color.white;
     [Tooltip("평소에 반복 재생하는 애니메이션")]
     public AnimationClip idleAnimation;
+    [Tooltip("켜면 프리팹 Animator의 컨트롤러로 재생한다(행동을 시작하면 Pattern = 행동 번호(1부터), 끝나면 0). 컨트롤러의 전환·속도 설정이 그대로 쓰인다. 끄면 위·아래의 애니메이션을 직접 재생한다.")]
+    public bool useAnimator;
 
     // ---- 스탯 ----
     public int maxHp = 40;

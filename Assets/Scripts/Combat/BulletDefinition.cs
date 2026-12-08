@@ -177,6 +177,10 @@ public class BulletDefinition : ScriptableObject
     // ---- 사라질 때 이펙트 ----
     [Tooltip("사라지는 자리에 생기는 이펙트 프리팹(Assets/Prefabs/FX). 비워 두면 없다.")]
     public GameObject endEffect;
+    [Tooltip("이펙트 전체의 색을 바꾸는 방식. 없음이면 프리팹 색 그대로.")]
+    public FxTintMode endEffectTintMode = FxTintMode.None;
+    [Tooltip("이펙트에 입힐 색(곱하기: 원래 색에 곱함 · 색 바꾸기: 밝기는 두고 색만 바꿈)")]
+    public Color endEffectTint = Color.white;
     [Tooltip("어떤 까닭으로 사라질 때 이펙트를 낼지")]
     public BulletEnd effectOn = BulletEnd.Lifetime | BulletEnd.HitPlayer | BulletEnd.Wall | BulletEnd.Stopped;
 

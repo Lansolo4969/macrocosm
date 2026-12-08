@@ -1,0 +1,106 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 25edfda1cc33dc947b2f43112f9e53b0, type: 3}
+  m_Name: Bullet_AimBurst
+  m_EditorClassIdentifier: Assembly-CSharp::BulletDefinition
+  displayName: "\uBD88\uAF43\uB180\uC774\uD0C4\uD658"
+  sprite: {fileID: 21300000, guid: 7e158ba5815081c4993ea0a8f1eba124, type: 3}
+  color: {r: 1, g: 1, b: 1, a: 1}
+  scale: 2.2
+  faceDirection: 1
+  spinPerFrame: 0
+  trail: 1
+  trailTime: 0.4
+  trailStartWidth: 0.15
+  trailEndWidth: 0.01
+  trailGradient:
+    serializedVersion: 2
+    key0: {r: 1, g: 1, b: 0, a: 0.8}
+    key1: {r: 1, g: 1, b: 1, a: 0}
+    key2: {r: 0, g: 0, b: 0, a: 0}
+    key3: {r: 0, g: 0, b: 0, a: 0}
+    key4: {r: 0, g: 0, b: 0, a: 0}
+    key5: {r: 0, g: 0, b: 0, a: 0}
+    key6: {r: 0, g: 0, b: 0, a: 0}
+    key7: {r: 0, g: 0, b: 0, a: 0}
+    ctime0: 0
+    ctime1: 65535
+    ctime2: 0
+    ctime3: 0
+    ctime4: 0
+    ctime5: 0
+    ctime6: 0
+    ctime7: 0
+    atime0: 0
+    atime1: 58982
+    atime2: 0
+    atime3: 0
+    atime4: 0
+    atime5: 0
+    atime6: 0
+    atime7: 0
+    m_Mode: 0
+    m_ColorSpace: 0
+    m_NumColorKeys: 2
+    m_NumAlphaKeys: 2
+  trailTint: 1
+  trailMaterial: {fileID: 0}
+  damage: 6
+  hitRadius: 0.14
+  edible: 0
+  mass: 1
+  speed: 0.12
+  acceleration: -0.0018
+  minSpeed: 0
+  maxSpeed: 1
+  turnPerFrame: 0
+  sideSpeed: 0
+  sideAcceleration: 0
+  homing: 0
+  turnRate: 1
+  homingDelay: 0
+  homingFrames: 0
+  despawnOutside: 1
+  outsideMargin: 1
+  lifetimeFrames: 0
+  despawnOnHit: 1
+  despawnWhenStopped: 1
+  wall: 0
+  wallBounces: 1
+  emitOn: 39
+  emissions:
+  - bullet: {fileID: 11400000, guid: 75b4c677f2664504b83fcc93c3fd17b1, type: 2}
+    trigger: 0
+    interval: 6
+    startDelay: 0
+    count: 20
+    aim: 0
+    angle: 0
+    spread: 360
+    speedScale: 1.1
+  - bullet: {fileID: 11400000, guid: 75b4c677f2664504b83fcc93c3fd17b1, type: 2}
+    trigger: 0
+    interval: 6
+    startDelay: 0
+    count: 10
+    aim: 0
+    angle: 18
+    spread: 360
+    speedScale: 0.7
+  endEffect: {fileID: 3370508629675060773, guid: 248ee1c0d41e37a409556662472d0a35,
+    type: 3}
+  effectOn: 39
+  aiNotes: "\uCF64\uBCF4 '\uC2ED\uC790 \uC9D1\uACB0 \uD3ED\uBC1C'\uC6A9. \uD50C\uB808\uC774\uC5B4\uB97C
+    \uC870\uC900\uD574 \uBE60\uB974\uAC8C \uB0A0\uC544\uAC00\uB2E4 \uAC10\uC18D\uD574
+    \uBA48\uCD94\uBA74 \uB178\uB780 \uD3ED\uBC1C\uACFC \uD568\uAED8 \uC0AC\uBC29\uC73C\uB85C
+    30\uBC1C(\uBE60\uB978 20 + \uB290\uB9B0 10)\uC744 \uD130\uB728\uB9B0\uB2E4."
+  prefab: {fileID: 7464459857328485866, guid: a21afe3b09169684b88c9853f7dd3b12, type: 3}

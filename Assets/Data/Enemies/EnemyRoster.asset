@@ -15,3 +15,28 @@ MonoBehaviour:
   entries:
   - enemy: {fileID: 11400000, guid: 45aea42b6670b0e4ab2462efd788fb38, type: 2}
     weight: 1
+  - enemy: {fileID: 11400000, guid: 709ef934284857f4591d004d233146ee, type: 2}
+    weight: 1
+  combos:
+  - name: "\uC2ED\uC790 \uC9D1\uACB0 \uD3ED\uBC1C"
+    enabled: 1
+    kind: 1
+    enemy: {fileID: 11400000, guid: 45aea42b6670b0e4ab2462efd788fb38, type: 2}
+    enemyCount: 4
+    formation: 2
+    center: {x: 0, y: 1.6}
+    radius: 1.3
+    chargeFrames: 100
+    gatherTimeout: 80
+    pattern: {fileID: 11400000, guid: 8a31c6f64295a6742882729994a47db8, type: 2}
+    energyColor: {r: 1, g: 0.8, b: 0.2, a: 1}
+    cooldown: 100
+    weight: 1
+    aiNotes: "\uD328\uD134\uC744 \uC2DC\uC804\uD558\uC9C0 \uC54A\uB294 \uC801\uC774
+      4\uB9C8\uB9AC \uC774\uC0C1\uC774\uBA74 \uBC1C\uB3D9. \uD654\uBA74\uC5D0 'Combo!'
+      \uAE00\uC528\uAC00 \uB728\uACE0, 4\uB9C8\uB9AC\uAC00 \uC911\uC2EC \uB458\uB808\uC5D0
+      \uC2ED\uC790(+) \uB610\uB294 X\uC790\uB85C \uBAA8\uC5EC \uB178\uB780 \uAE30
+      \uC904\uAE30\uB85C 2\uCD08\uAC04 \uC911\uC2EC\uC5D0 \uAE30\uB97C \uBAA8\uC740
+      \uB4A4, \uC911\uC2EC\uC5D0\uC11C '\uC870\uC900 \uD3ED\uBC1C\uD0C4' \uD328\uD134\uC744
+      \uC2DC\uC804\uD55C\uB2E4. \uBAA8\uC774\uB294 \uB3C4\uC911 \uD55C \uB9C8\uB9AC\uB77C\uB3C4
+      \uC8FD\uAC70\uB098 \uC0BC\uCF1C\uC9C0\uBA74 \uCF64\uBCF4\uAC00 \uAE68\uC9C4\uB2E4."

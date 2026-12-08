@@ -89,6 +89,10 @@ public class EnemyController : MonoBehaviour, IEatable
 
     /// <summary>적 정의대로 움직이는 적인지.</summary>
     public bool IsDefined => definition != null;
+    /// <summary>적 정의대로 움직이는 적의 두뇌(예전 방식의 적은 null).</summary>
+    public EnemyBrain Brain => brain;
+    /// <summary>이 적의 정의(예전 방식의 적은 null).</summary>
+    public EnemyDefinition Definition => definition;
     /// <summary>질량. 충돌 피해 = 질량의 합 × 속도.</summary>
     public int Mass => definition != null ? definition.mass : Impact.EnemyMass;
     /// <summary>몸이 닿았을 때 플레이어가 입는 피해.</summary>
@@ -152,7 +156,8 @@ public class EnemyController : MonoBehaviour, IEatable
         Hp = definition.maxHp;
         GetComponent<Edible>().Configure(definition.mass, true);
         anim.SetColor(definition.color);
-        anim.PlayClip(brain.Clip);
+        if (definition.useAnimator) anim.SetPattern(0);
+        else anim.PlayClip(brain.Clip);
 
         Active.Add(this);
     }
@@ -166,7 +171,8 @@ public class EnemyController : MonoBehaviour, IEatable
         BulletPattern fired = brain.Step(playerTf.position);
         if (brain.ClipFrame == 0)
         {
-            anim.PlayClip(brain.Clip);
+            if (definition.useAnimator) anim.SetPattern(brain.CurrentActionIndex + 1);
+            else anim.PlayClip(brain.Clip);
         }
 
         applied = brain.Position + new Vector2(0f, brain.Bob);

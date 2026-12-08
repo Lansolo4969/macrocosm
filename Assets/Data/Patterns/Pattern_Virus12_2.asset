@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb057c202a9020498e71140445de09a, type: 3}
+  m_Name: Pattern_Virus12_2
+  m_EditorClassIdentifier: Assembly-CSharp::BulletPattern
+  displayName: "\uBC14\uC774\uB7EC\uC2A4 1_2: \uD328\uD134 2"
+  volleys:
+  - label: "\uC138 \uAC08\uB798"
+    bullet: {fileID: 11400000, guid: 32913d0836b57594d96ecdf249bf1b58, type: 2}
+    startDelay: 0
+    shots: 1
+    interval: 10
+    bulletDelay: 0
+    aim: 0
+    aimEveryShot: 1
+    angle: 0
+    count: 3
+    spread: 100
+    anglePerShot: 0
+    offset: {x: 0, y: 0}
+    speedScale: 1
+    speedPerBullet: 0
+    speedPerShot: 0
+    sizeScale: 1
+    turnPerFrame: 0
+    mirrorTurn: 0
+    sideSpeed: 0
+  aiNotes: "virus_1_2\uC758 \uD328\uD134 2 \uCD08\uC548(Pattern_VirusSpread \uBCF5\uC81C).
+    \uC0AC\uC6A9\uC790\uAC00 \uB2E4\uB4EC\uC744 \uC608\uC815."

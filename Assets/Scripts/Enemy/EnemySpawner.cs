@@ -21,6 +21,10 @@ public class EnemySpawner : MonoBehaviour
     {
         interval = InitialInterval;
         delay = interval;
+        if (roster != null)
+        {
+            ComboDirector.Create(transform, roster.combos);
+        }
         for (int i = 0; i < InitialCount; i++)
         {
             Spawn();

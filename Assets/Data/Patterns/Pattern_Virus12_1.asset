@@ -1,0 +1,58 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb057c202a9020498e71140445de09a, type: 3}
+  m_Name: Pattern_Virus12_1
+  m_EditorClassIdentifier: Assembly-CSharp::BulletPattern
+  displayName: "\uBC14\uC774\uB7EC\uC2A4 1_2: 3\uC5F0\uBC1C"
+  volleys:
+  - label: "\uC870\uC900\uD0C4"
+    bullet: {fileID: 11400000, guid: b5b2b1e96e295b64984f09da0c823c72, type: 2}
+    startDelay: 0
+    shots: 2
+    interval: 23
+    bulletDelay: 0
+    aim: 0
+    aimEveryShot: 1
+    angle: 0
+    count: 1
+    spread: 0
+    anglePerShot: 0
+    offset: {x: 0, y: 0}
+    speedScale: 1
+    speedPerBullet: 0
+    speedPerShot: 0
+    sizeScale: 1
+    turnPerFrame: 0
+    mirrorTurn: 0
+    sideSpeed: 0
+  - label: "\uBC1C\uC0AC \uBB36\uC74C"
+    bullet: {fileID: 11400000, guid: 1fd0b55a9f0efaf4d84670d053c537c4, type: 2}
+    startDelay: 44
+    shots: 1
+    interval: 10
+    bulletDelay: 0
+    aim: 0
+    aimEveryShot: 1
+    angle: 0
+    count: 1
+    spread: 0
+    anglePerShot: 0
+    offset: {x: 0, y: 0}
+    speedScale: 1
+    speedPerBullet: 0
+    speedPerShot: 0
+    sizeScale: 1
+    turnPerFrame: 0
+    mirrorTurn: 0
+    sideSpeed: 0
+  aiNotes: "virus_1_2\uC758 \uD328\uD134 1 \uCD08\uC548(Pattern_VirusSingle \uBCF5\uC81C).
+    \uC0AC\uC6A9\uC790\uAC00 \uB2E4\uB4EC\uC744 \uC608\uC815."

@@ -77,6 +77,33 @@ public class EnemyAnimController : MonoBehaviour
         }
     }
 
+    /// <summary>애니메이터 컨트롤러로 재생하는 적: 직접 재생을 멈추고 Pattern 값을 넘긴다(0 = 평소).</summary>
+    public void SetPattern(int pattern)
+    {
+        playingClip = null;
+        if (clipGraph.IsValid())
+        {
+            clipGraph.Destroy();
+        }
+        animator.SetInteger(PatternParam, pattern);
+        // 공격 상태로 넘어가면 바로 0으로 되돌린다(공격이 끝나 평소로 돌아왔을 때 다시 공격으로 들어가지 않게)
+        pendingPattern = pattern;
+        pendingFromState = animator.GetCurrentAnimatorStateInfo(0).fullPathHash;
+    }
+
+    int pendingPattern;
+    int pendingFromState;
+
+    void Update()
+    {
+        if (pendingPattern == 0 || animator.runtimeAnimatorController == null) return;
+        if (animator.IsInTransition(0) || animator.GetCurrentAnimatorStateInfo(0).fullPathHash != pendingFromState)
+        {
+            animator.SetInteger(PatternParam, 0);
+            pendingPattern = 0;
+        }
+    }
+
     void OnEnable()
     {
         // 삼켜졌다 다시 나왔을 때: 재생하던 애니메이션을 이어 간다
@@ -203,6 +230,10 @@ public class EnemyAnimController : MonoBehaviour
 
         enemy.Ward();
     }
+
+    // 정의된 적의 애니메이션 이벤트: 시점 표시용(실제 발사·끝내기는 적 정의가 이 이벤트 시간을 읽어 맞춘다)
+    public void Attack() { }
+    public void Fire() { }
 
     public void Ani_End()
     {

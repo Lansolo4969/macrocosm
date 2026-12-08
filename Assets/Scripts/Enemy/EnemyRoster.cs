@@ -18,6 +18,9 @@ public class EnemyRoster : ScriptableObject
 
     public List<Entry> entries = new List<Entry>();
 
+    [Tooltip("콤보 타임 목록. ComboDirector가 조건이 맞으면 여기서 골라 시전한다.")]
+    public List<ComboDefinition> combos = new List<ComboDefinition>();
+
     /// <summary>비중에 따라 하나를 고른다. 고를 것이 없으면 null.</summary>
     public EnemyDefinition Pick()
     {

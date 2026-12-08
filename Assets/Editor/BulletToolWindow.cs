@@ -165,17 +165,21 @@ public partial class BulletToolWindow : EditorWindow
     }
 
     // 목록의 한 줄. 눌렸으면 true.
-    bool ListRow(bool isSelected, Sprite sprite, Color color, string title, string summary)
+    bool ListRow(bool isSelected, Sprite sprite, Color color, string title, string summary, string assetName)
     {
-        Rect row = GUILayoutUtility.GetRect(ListWidth - 20f, 38f);
+        Rect row = GUILayoutUtility.GetRect(ListWidth - 20f, 52f);
         if (isSelected)
         {
             EditorGUI.DrawRect(row, new Color(0.24f, 0.48f, 0.9f, 0.45f));
         }
 
-        DrawSprite(new Rect(row.x + 4f, row.y + 3f, 32f, 32f), sprite, color);
+        DrawSprite(new Rect(row.x + 4f, row.y + 10f, 32f, 32f), sprite, color);
         GUI.Label(new Rect(row.x + 42f, row.y + 2f, row.width - 44f, 18f), title, EditorStyles.boldLabel);
         GUI.Label(new Rect(row.x + 42f, row.y + 19f, row.width - 44f, 16f), summary, EditorStyles.miniLabel);
+        Color old = GUI.contentColor;
+        GUI.contentColor = new Color(0.6f, 0.8f, 1f, 1f);
+        GUI.Label(new Rect(row.x + 42f, row.y + 34f, row.width - 44f, 16f), assetName + ".asset", EditorStyles.miniLabel);
+        GUI.contentColor = old;
 
         if (Event.current.type == EventType.MouseDown && row.Contains(Event.current.mousePosition))
         {
@@ -184,6 +188,20 @@ public partial class BulletToolWindow : EditorWindow
             return true;
         }
         return false;
+    }
+
+    // 스크립터블 오브젝트(에셋 파일)의 이름. 고치면 파일 이름이 바뀐다.
+    void AssetNameField(Object asset)
+    {
+        string current = asset.name;
+        string typed = EditorGUILayout.DelayedTextField(new GUIContent("파일 이름", "프로젝트 창에 보이는 에셋(.asset) 이름. 고치고 Enter를 누르면 파일 이름이 바뀐다."), current);
+        if (typed != current && !string.IsNullOrWhiteSpace(typed))
+        {
+            string error = AssetDatabase.RenameAsset(AssetDatabase.GetAssetPath(asset), typed.Trim());
+            if (!string.IsNullOrEmpty(error)) Debug.LogWarning("이름을 바꾸지 못했어요: " + error);
+            GUI.FocusControl(null);
+        }
+        EditorGUILayout.LabelField(" ", AssetDatabase.GetAssetPath(asset), EditorStyles.miniLabel);
     }
 
     // ================= 탄환 탭 =================
@@ -204,7 +222,7 @@ public partial class BulletToolWindow : EditorWindow
         listScroll = EditorGUILayout.BeginScrollView(listScroll);
         foreach (BulletDefinition definition in definitions.ToArray())
         {
-            if (ListRow(definition == selected, definition.sprite, definition.color, definition.displayName, Summary(definition)))
+            if (ListRow(definition == selected, definition.sprite, definition.color, definition.displayName, Summary(definition), definition.name))
             {
                 Select(definition);
             }
@@ -266,6 +284,7 @@ public partial class BulletToolWindow : EditorWindow
 
         Header("생김새");
         Field(serialized, "displayName", "이름");
+        AssetNameField(selected);
         Field(serialized, "sprite", "그림");
         Field(serialized, "color", "색");
         Field(serialized, "scale", "크기 배율");
@@ -352,6 +371,12 @@ public partial class BulletToolWindow : EditorWindow
         {
             SerializedProperty effectOn = serialized.FindProperty("effectOn");
             effectOn.intValue = EditorGUILayout.MaskField(new GUIContent("이펙트를 내는 경우", "어떤 까닭으로 사라질 때 이펙트를 낼지(여러 개 선택 가능)"), effectOn.intValue, EndLabels);
+            SerializedProperty tintMode = serialized.FindProperty("endEffectTintMode");
+            tintMode.enumValueIndex = EditorGUILayout.Popup(new GUIContent("이펙트 색 바꾸기", tintMode.tooltip), tintMode.enumValueIndex, new[] { "없음(프리팹 색 그대로)", "곱하기", "색 바꾸기(밝기 유지)" });
+            using (new EditorGUI.DisabledScope(tintMode.enumValueIndex == 0))
+            {
+                Field(serialized, "endEffectTint", "이펙트 색");
+            }
         }
         EditorGUILayout.LabelField("미리보기에서는 이펙트가 나는 자리를 번지는 고리로만 표시합니다. 실제 모습은 이펙트 툴에서 확인하세요.", EditorStyles.wordWrappedMiniLabel);
 
@@ -469,7 +494,7 @@ public partial class BulletToolWindow : EditorWindow
         {
             BulletDefinition first = pattern.volleys.Count > 0 ? pattern.volleys[0].bullet : null;
             string summary = "묶음 " + pattern.volleys.Count + " · " + ((pattern.LastFrame + 1) / 50f).ToString("0.#") + "초";
-            if (ListRow(pattern == selectedPattern, first != null ? first.sprite : null, first != null ? first.color : Color.white, pattern.displayName, summary))
+            if (ListRow(pattern == selectedPattern, first != null ? first.sprite : null, first != null ? first.color : Color.white, pattern.displayName, summary, pattern.name))
             {
                 SelectPattern(pattern);
             }
@@ -524,6 +549,7 @@ public partial class BulletToolWindow : EditorWindow
 
         Header("패턴");
         Field(serializedPattern, "displayName", "이름");
+        AssetNameField(selectedPattern);
         EditorGUILayout.LabelField("전체 길이", (selectedPattern.LastFrame + 1) + "프레임 (" + ((selectedPattern.LastFrame + 1) / 50f).ToString("0.##") + "초)");
 
         Header("발사 묶음");

@@ -14,9 +14,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::EnemyRoster
   entries:
   - enemy: {fileID: 11400000, guid: 45aea42b6670b0e4ab2462efd788fb38, type: 2}
-    weight: 1
+    weight: 1.5
   - enemy: {fileID: 11400000, guid: 709ef934284857f4591d004d233146ee, type: 2}
     weight: 1
+  - enemy: {fileID: 11400000, guid: 3731658550c7dc34888591ebf7560b40, type: 2}
+    weight: 2
   combos:
   - name: "\uC2ED\uC790 \uC9D1\uACB0 \uD3ED\uBC1C"
     enabled: 1

@@ -46,6 +46,8 @@ public class EnemyController : MonoBehaviour, IEatable
     }
 
     [SerializeField] Animator animator;
+    [Tooltip("지금 상태(보기 전용). 플레이 중 인스펙터에서 확인한다.")]
+    [SerializeField] EnemyState currentState;
 
     /// <summary>스프라이트/콜라이더가 붙은 자식. 조준 대상 위치로 쓴다.</summary>
     public Transform Body { get; private set; }
@@ -82,13 +84,50 @@ public class EnemyController : MonoBehaviour, IEatable
     // 적 정의대로 움직이는 경우
     EnemyDefinition definition;
     EnemyBrain brain;
-    Vector2 applied;      // 지난 프레임에 brain이 놓은 위치. 그 뒤 밀려난 만큼을 알아내는 데 쓴다
+    // applied: 지난 프레임에 brain이 놓은 위치. 그 뒤 밀려난 만큼을 알아내는 데 쓴다
+
+    Vector2 applied;
+    int appliedClipVersion = -1; // 재생기에 마지막으로 넘긴 brain.ClipVersion
 
     bool dead;
     bool captured;        // 플레이어에게 삼켜져 꺼져 있는 중
+    bool launched;        // 뱉어져 날아가는 중(captured와 함께 켜진다)
+
+    /// <summary>
+    /// 지금 상태. 0 평소, 1 공격 중, 2 삼켜짐, 3 뱉어져 기절한 채 날아감,
+    /// 4 등장 중, 5 콤보, 6 정신 차리는 중, 7 죽음.
+    /// </summary>
+    public EnemyState State
+    {
+        get
+        {
+            if (dead) return EnemyState.Dead;
+            if (captured) return launched ? EnemyState.Launched : EnemyState.Captured;
+            if (brain != null) return brain.State;
+            switch (pattern) // 예전 방식의 적
+            {
+                case PatternEnter: return EnemyState.Entering;
+                case PatternAttackSingle:
+                case PatternAttackSpread:
+                case PatternWarded: return EnemyState.Attacking;
+                case PatternComboFollower:
+                case PatternComboLeader:
+                case PatternIdle: return EnemyState.Combo;
+                default: return EnemyState.Normal;
+            }
+        }
+    }
 
     /// <summary>적 정의대로 움직이는 적인지.</summary>
     public bool IsDefined => definition != null;
+    /// <summary>무적(등장 패턴의 '궤적 중 무적'). 피해를 입지 않고 먹히지도 않는다.</summary>
+    public bool Invincible { get; private set; }
+
+    // 등장 패턴으로 나왔을 때의 궤적 중 효과
+    EnemyWave.Group waveGroup;
+    TrailRenderer waveTrail;
+    bool waveEffectsOn;
+
     /// <summary>적 정의대로 움직이는 적의 두뇌(예전 방식의 적은 null).</summary>
     public EnemyBrain Brain => brain;
     /// <summary>이 적의 정의(예전 방식의 적은 null).</summary>
@@ -156,10 +195,55 @@ public class EnemyController : MonoBehaviour, IEatable
         Hp = definition.maxHp;
         GetComponent<Edible>().Configure(definition.mass, true);
         anim.SetColor(definition.color);
-        if (definition.useAnimator) anim.SetPattern(0);
-        else anim.PlayClip(brain.Clip);
+        ApplyAnimation();
 
         Active.Add(this);
+    }
+
+    /// <summary>생성 직후 호출한다. 등장 패턴(group)의 index번째 적으로서 궤적을 따라 나타난다.</summary>
+    public void InitOnPath(EnemyDefinition enemyDefinition, EnemyWave.Group group, int index)
+    {
+        Init(enemyDefinition);
+        brain.BeginPath(enemyDefinition, group, index);
+        applied = brain.Position;
+        tf.SetPositionAndRotation(applied, Quaternion.AngleAxis(brain.Facing, Vector3.forward));
+
+        waveGroup = group;
+        if (group.spawnEffect != null)
+        {
+            Instantiate(group.spawnEffect, applied, Quaternion.identity, RuntimeGroup.Effects);
+        }
+        SetWaveEffects(true);
+    }
+
+    // 궤적 중 효과(무적·꼬리)를 켜고 끈다
+    void SetWaveEffects(bool on)
+    {
+        if (waveGroup == null || waveEffectsOn == on) return;
+        waveEffectsOn = on;
+
+        if (waveGroup.invincibleOnPath)
+        {
+            Invincible = on;
+            GetComponent<Edible>().Configure(definition.mass, !on);
+        }
+        if (waveGroup.trail)
+        {
+            if (waveTrail == null)
+            {
+                waveTrail = Body.gameObject.AddComponent<TrailRenderer>();
+                waveTrail.sharedMaterial = new Material(Shader.Find("Sprites/Default"));
+                waveTrail.time = waveGroup.trailTime;
+                waveTrail.startWidth = waveGroup.trailWidth;
+                waveTrail.endWidth = 0f;
+                Color end = waveGroup.trailColor;
+                end.a = 0f;
+                waveTrail.startColor = waveGroup.trailColor;
+                waveTrail.endColor = end;
+                waveTrail.sortingOrder = Body.GetComponent<SpriteRenderer>().sortingOrder - 1;
+            }
+            waveTrail.emitting = on;
+        }
     }
 
     // 적 정의대로 한 프레임: 이동, 애니메이션, 탄막 패턴 시전
@@ -169,11 +253,16 @@ public class EnemyController : MonoBehaviour, IEatable
         brain.Position += (Vector2)tf.position - applied;
 
         BulletPattern fired = brain.Step(playerTf.position);
-        if (brain.ClipFrame == 0)
+        if (waveEffectsOn && !brain.OnPath) SetWaveEffects(false); // 궤적을 마쳤다
+        if (brain.WantsDespawn)
         {
-            if (definition.useAnimator) anim.SetPattern(brain.CurrentActionIndex + 1);
-            else anim.PlayClip(brain.Clip);
+            // 등장 패턴의 궤적을 마치고 떠났다: 점수 없이 사라진다
+            dead = true;
+            Active.Remove(this);
+            Destroy(gameObject);
+            return;
         }
+        if (brain.ClipVersion != appliedClipVersion) ApplyAnimation();
 
         applied = brain.Position + new Vector2(0f, brain.Bob);
         tf.SetPositionAndRotation(applied, Quaternion.AngleAxis(brain.Facing, Vector3.forward));
@@ -186,8 +275,17 @@ public class EnemyController : MonoBehaviour, IEatable
         }
     }
 
+    // 두뇌가 고른 애니메이션을 처음부터 튼다(애니메이터를 쓰는 적은 Pattern 값: 0 평소, N = N번째 공격)
+    void ApplyAnimation()
+    {
+        appliedClipVersion = brain.ClipVersion;
+        if (definition.useAnimator) anim.SetPattern(brain.CurrentActionIndex + 1);
+        else anim.PlayClip(brain.Clip);
+    }
+
     void FixedUpdate()
     {
+        currentState = State;
         UpdateShove();
 
         if (brain != null)
@@ -245,6 +343,7 @@ public class EnemyController : MonoBehaviour, IEatable
     void ChooseNextPattern()
     {
         int roll = Random.Range(1, 21);
+        if (!PlayField.Contains(tf.position) && roll < 6) roll = 10; // 화면 밖에서는 공격 패턴을 쓰지 않는다
         if (roll < 4)
         {
             StartPattern(PatternAttackSingle);
@@ -496,6 +595,7 @@ public class EnemyController : MonoBehaviour, IEatable
     /// <summary>뱉은 오브젝트에 맞았을 때: 피해를 입고 velocity만큼 밀려나기 시작한다.</summary>
     public void TakeImpact(int damage, Vector2 point, Vector2 velocity)
     {
+        if (Invincible) return;
         shove += velocity;
         anim.TakeDamage(damage, DamageType.Impact, point);
     }
@@ -511,21 +611,54 @@ public class EnemyController : MonoBehaviour, IEatable
         }
 
         captured = true;
+        launched = false;
         shove = Vector2.zero;
         morsel.captive = this;
+
+        // 하던 공격·궤적을 여기서 끝낸다. 다시 나왔을 때 공격을 이어 하거나 공격 애니메이션이 도중부터 다시 나오지 않게.
+        SetWaveEffects(false);
+        waveGroup = null;
+        Invincible = false;
+        if (brain != null) brain.Capture();
+        else pattern = PatternIdle;
+        anim.ResetAnimation();
+
         gameObject.SetActive(false); // OnDisable에서 Active 목록에서도 빠진다
+    }
+
+    /// <summary>뱃속에서 뱉어져 기절한 채 날아가기 시작했다(SpitProjectile이 부른다).</summary>
+    public void OnLaunched()
+    {
+        if (!captured) return;
+        launched = true;
+        if (brain != null) brain.Launch();
     }
 
     /// <summary>뱉어져 날아다니다 멈췄을 때 체력이 남아 있으면: 그 자리에서 다시 활동한다.</summary>
     public void ReleaseAt(Vector2 position)
     {
         captured = false;
+        launched = false;
         tf.SetPositionAndRotation(position, Quaternion.identity);
         gameObject.SetActive(true);
         GetComponent<Edible>().Restore();
+        anim.ResetAnimation(); // 애니메이터를 처음(평소) 상태로
 
         facing = 0f;
-        delay = 0; // 다음 FixedUpdate에서 새 행동을 고른다
+        if (brain != null)
+        {
+            // 잠깐 정신을 차린 뒤 평소처럼 활동한다. 평소 애니메이션을 처음부터 튼다.
+            brain.Release(position);
+            applied = position;
+            ApplyAnimation();
+        }
+        else
+        {
+            pattern = PatternWander;
+            bob = 0;
+            bobDelta = 1;
+            delay = 0; // 다음 FixedUpdate에서 새 행동을 고른다
+        }
         Active.Add(this);
     }
 

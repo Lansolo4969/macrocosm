@@ -1,0 +1,210 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1849ef07c63fd0d449f99bbfba86f2b7, type: 3}
+  m_Name: Wave_SnakeDown
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyWave
+  displayName: "S\uC790 \uD589\uB82C"
+  repeatCount: 1
+  repeatInterval: 300
+  groups:
+  - label: "S\uC790 5\uB9C8\uB9AC"
+    enemy: {fileID: 11400000, guid: 45aea42b6670b0e4ab2462efd788fb38, type: 2}
+    count: 5
+    startDelay: 0
+    spawnInterval: 18
+    memberOffset: {x: 0, y: 0}
+    mirror: 0
+    points:
+    - {x: -1.8, y: 6}
+    - {x: 2.15, y: 2.8}
+    - {x: -1.95, y: 0.2}
+    - {x: 1.8, y: -3}
+    - {x: -1.8, y: -6.5}
+    closed: 0
+    curvature: 1
+    bends:
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    smooth: 1
+    speed: 0.05
+    acceleration: 0
+    minSpeed: 0.005
+    maxSpeed: 0.2
+    speedMode: 1
+    speedCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    segmentCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0.5
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 0.5
+        value: 1.6
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 0.5
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    segmentCurves:
+    - serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    - serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    - serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    - serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    repeat: 0
+    laps: 1
+    end: 1
+    facePath: 1
+    actOnPath: 1
+    firstActionDelay: 40
+    spawnEffect: {fileID: 0}
+    invincibleOnPath: 0
+    trail: 0
+    trailColor: {r: 1, g: 0.4, b: 0.9, a: 0.8}
+    trailTime: 0.3
+    trailWidth: 0.25
+  aiNotes: "\uC608\uC2DC: virus_1 5\uB9C8\uB9AC\uAC00 S\uC790 \uADA4\uC801\uC744
+    \uC904\uC9C0\uC5B4 \uB0B4\uB824\uAC00\uBA70 \uACF5\uACA9\uD558\uACE0 \uD654\uBA74
+    \uC544\uB798\uB85C \uBE60\uC838\uB098\uAC04\uB2E4."

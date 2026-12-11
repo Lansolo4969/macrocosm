@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ceb057c202a9020498e71140445de09a, type: 3}
   m_Name: Pattern_VirusSingle
   m_EditorClassIdentifier: Assembly-CSharp::BulletPattern
-  displayName: "\uBC14\uC774\uB7EC\uC2A4: \uC870\uC900 1\uBC1C"
+  displayName: "\uBC14\uC774\uB7EC\uC2A41_1: \uC870\uC900 1\uBC1C"
   volleys:
   - label: "\uC870\uC900\uD0C4"
     bullet: {fileID: 11400000, guid: b5b2b1e96e295b64984f09da0c823c72, type: 2}

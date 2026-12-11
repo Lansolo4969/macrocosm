@@ -104,12 +104,26 @@ public class EnemyAnimController : MonoBehaviour
         }
     }
 
-    void OnEnable()
+    /// <summary>
+    /// 애니메이션과 피격 연출을 처음 상태로 되돌린다(삼켜질 때와 뱉어져 다시 나올 때).
+    /// 애니메이터는 기본 상태(평소)에서 다시 시작하고 Pattern은 0이 된다.
+    /// </summary>
+    public void ResetAnimation()
     {
-        // 삼켜졌다 다시 나왔을 때: 재생하던 애니메이션을 이어 간다
-        if (playingClip != null)
+        playingClip = null;
+        if (clipGraph.IsValid())
         {
-            PlayClip(playingClip);
+            clipGraph.Destroy();
+        }
+        pendingPattern = 0;
+        flashDelay = 0;
+        knockback = false;
+        spriteRenderer.sharedMaterial = normalMaterial;
+        if (animator.runtimeAnimatorController != null && animator.isActiveAndEnabled)
+        {
+            animator.Rebind();
+            animator.SetInteger(PatternParam, 0);
+            animator.Update(0f);
         }
     }
 
@@ -153,7 +167,7 @@ public class EnemyAnimController : MonoBehaviour
 
     public void TakeDamage(int amount, DamageType type, Vector3 damagePosition)
     {
-        if (enemy.IsDead) return;
+        if (enemy.IsDead || enemy.Invincible) return;
 
         Vector2 position = tf.position;
         enemy.Hp -= amount;
@@ -203,6 +217,7 @@ public class EnemyAnimController : MonoBehaviour
         if (enemy.IsDefined) return; // 정의된 적은 탄막 패턴으로 쏜다
 
         Vector3 position = enemyTf.position;
+        if (!PlayField.Contains(position)) return; // 화면 밖에서 쏜 탄은 취소
         Instantiate(bulletPrefab, position, enemyTf.rotation, RuntimeGroup.Bullets).Launch(0.08f, 3);
         FxSpawner.Instance.SpawnEnemyMuzzle(position);
     }
@@ -213,6 +228,7 @@ public class EnemyAnimController : MonoBehaviour
         if (enemy.IsDefined) return;
 
         Vector3 position = tf.position;
+        if (!PlayField.Contains(position)) return; // 화면 밖에서 쏜 탄은 취소
         float baseAngle = enemyTf.eulerAngles.z;
 
         for (int i = -1; i < 2; i++)

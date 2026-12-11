@@ -59,8 +59,11 @@ public class PatternEmitter : MonoBehaviour
             origin = source.position;
         }
 
+        // 쏘는 자리가 화면 밖이면 이번 프레임의 탄은 취소한다(패턴의 시간은 그대로 흐른다)
+        bool onScreen = PlayField.Contains(origin);
+
         shots.Clear();
-        pattern.CollectShots(frame, origin, playerTf.position, aimAtStart, shots);
+        if (onScreen) pattern.CollectShots(frame, origin, playerTf.position, aimAtStart, shots);
         for (int i = 0; i < shots.Count; i++)
         {
             PatternShot shot = shots[i];

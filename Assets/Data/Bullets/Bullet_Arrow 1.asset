@@ -20,7 +20,7 @@ MonoBehaviour:
   spinPerFrame: 0
   trail: 1
   trailTime: 0.5
-  trailStartWidth: 0.2
+  trailStartWidth: 0.1
   trailEndWidth: 0
   trailGradient:
     serializedVersion: 2
@@ -80,6 +80,8 @@ MonoBehaviour:
   emissions: []
   endEffect: {fileID: 3370508629675060773, guid: 248ee1c0d41e37a409556662472d0a35,
     type: 3}
+  endEffectTintMode: 0
+  endEffectTint: {r: 1, g: 1, b: 1, a: 1}
   effectOn: 39
   aiNotes: 
   prefab: {fileID: 7464459857328485866, guid: a21afe3b09169684b88c9853f7dd3b12, type: 3}

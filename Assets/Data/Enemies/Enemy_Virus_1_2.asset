@@ -17,8 +17,8 @@ MonoBehaviour:
   color: {r: 1, g: 1, b: 1, a: 1}
   idleAnimation: {fileID: 7400000, guid: a0e70d23c4fa79045906f38b05bbdef8, type: 2}
   useAnimator: 1
-  maxHp: 40
-  mass: 2
+  maxHp: 120
+  mass: 3
   killScore: 100
   contactDamage: 5
   contactSelfDamage: 10
@@ -33,7 +33,7 @@ MonoBehaviour:
   bobFrames: 120
   actionOrder: 0
   firstActionDelay: 60
-  actionGap: {x: 100, y: 250}
+  actionGap: {x: 100, y: 300}
   actions:
   - label: "\uD328\uD134 1"
     animation: {fileID: 7400000, guid: 4bfbd972e5c38c24e882e0d17c46fb81, type: 2}
@@ -42,7 +42,7 @@ MonoBehaviour:
     duration: 110
     facePlayer: 1
     stopMoving: 1
-    weight: 1
+    weight: 2
     timingFromEvents: 1
   - label: "\uD328\uD134 2"
     animation: {fileID: 7400000, guid: a2c2d22339521e843b5aef700710027a, type: 2}
@@ -51,7 +51,7 @@ MonoBehaviour:
     duration: 123
     facePlayer: 1
     stopMoving: 1
-    weight: 1
+    weight: 2
     timingFromEvents: 1
   - label: "\uD328\uD134 3"
     animation: {fileID: 7400000, guid: 7433e7cbdd7e6534f92fcdd93d34e3a1, type: 2}
@@ -60,7 +60,7 @@ MonoBehaviour:
     duration: 152
     facePlayer: 1
     stopMoving: 1
-    weight: 999
+    weight: 1
     timingFromEvents: 1
   aiNotes: "virus_1_2. \uD3C9\uC18C 0000\u21940001. \uD589\uB3D9 \uC804 0002\u21940003
     \uAE5C\uBE61\uC784 \uD6C4 \uD328\uD134 \uC2DC\uC804. \uD328\uD1341 = 0004~0017,

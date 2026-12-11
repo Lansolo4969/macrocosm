@@ -61,6 +61,10 @@ public class SpitProjectile : MonoBehaviour
         prefab = source;
         direction = launchDirection.normalized;
         speed = Mathf.Clamp(launchSpeed, Impact.MinSpeed, Impact.MaxSpeed);
+        for (int i = 0; i < morsels.Count; i++)
+        {
+            if (morsels[i].captive != null) morsels[i].captive.OnLaunched(); // 기절한 채 날아가는 상태
+        }
 
         Refresh();
     }

@@ -339,7 +339,7 @@ AnimationClip:
     floatParameter: 0
     intParameter: 0
     messageOptions: 0
-  - time: 4.4666667
+  - time: 4.45
     functionName: Ani_End
     data: 
     objectReferenceParameter: {fileID: 0}

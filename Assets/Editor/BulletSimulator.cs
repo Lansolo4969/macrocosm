@@ -294,7 +294,14 @@ public class BulletSimulator
     /// <summary>확대 배율과 중심을 정한다. 확대해도 화면 밖이 보이지 않도록 중심을 판 안쪽으로 당긴다.</summary>
     public static void SetView(float zoom, Vector2 focus)
     {
-        ViewZoom = Mathf.Max(1f, zoom);
+        if (zoom < 1f)
+        {
+            // 축소: 화면 밖(등장 지점 등)까지 보여 준다
+            ViewZoom = Mathf.Max(0.2f, zoom);
+            ViewCenter = focus;
+            return;
+        }
+        ViewZoom = zoom;
         float spanX = FieldHalfWidth * (1f - 1f / ViewZoom);
         float spanY = FieldHalfHeight * (1f - 1f / ViewZoom);
         ViewCenter = new Vector2(Mathf.Clamp(focus.x, -spanX, spanX), Mathf.Clamp(focus.y, -spanY, spanY));

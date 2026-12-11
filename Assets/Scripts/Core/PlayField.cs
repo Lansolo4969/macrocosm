@@ -33,6 +33,12 @@ public static class PlayField
         }
     }
 
+    /// <summary>position이 화면 안에 있는지(가장자리 포함).</summary>
+    public static bool Contains(Vector2 position)
+    {
+        return Mathf.Abs(position.x) <= HalfWidth && Mathf.Abs(position.y) <= HalfHeight;
+    }
+
     /// <summary>가장자리에서 margin만큼 안쪽으로 위치를 제한한다.</summary>
     public static Vector3 Clamp(Vector3 position, float margin)
     {

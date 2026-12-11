@@ -18,6 +18,41 @@ public class EnemyRoster : ScriptableObject
 
     public List<Entry> entries = new List<Entry>();
 
+    [Serializable]
+    public class WaveEntry
+    {
+        public EnemyWave wave;
+        [Min(0f)] public float weight = 1f;
+    }
+
+    [Tooltip("켜면 게임에서 아래 등장 패턴(웨이브)을 차례로 연다")]
+    public bool useWaves;
+    [Tooltip("웨이브를 쓰면서도 예전처럼 적 하나씩 무작위 소환도 계속한다")]
+    public bool keepRandomSpawns = true;
+    [Tooltip("게임 시작 후 첫 웨이브까지의 프레임 수")]
+    [Min(0)] public int firstWaveDelay = 150;
+    [Tooltip("한 웨이브의 소환이 끝나고 다음 웨이브까지의 프레임 수")]
+    [Min(0)] public int waveGap = 250;
+    public List<WaveEntry> waves = new List<WaveEntry>();
+
+    /// <summary>비중에 따라 웨이브 하나를 고른다. 없으면 null.</summary>
+    public EnemyWave PickWave()
+    {
+        float total = 0f;
+        foreach (WaveEntry e in waves) if (e.wave != null && e.weight > 0f) total += e.weight;
+        if (total <= 0f) return null;
+        float roll = UnityEngine.Random.value * total;
+        EnemyWave last = null;
+        foreach (WaveEntry e in waves)
+        {
+            if (e.wave == null || e.weight <= 0f) continue;
+            last = e.wave;
+            roll -= e.weight;
+            if (roll <= 0f) break;
+        }
+        return last;
+    }
+
     [Tooltip("콤보 타임 목록. ComboDirector가 조건이 맞으면 여기서 골라 시전한다.")]
     public List<ComboDefinition> combos = new List<ComboDefinition>();
 

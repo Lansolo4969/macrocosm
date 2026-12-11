@@ -24,15 +24,24 @@ public class EnemySpawner : MonoBehaviour
         if (roster != null)
         {
             ComboDirector.Create(transform, roster.combos);
+            if (roster.useWaves)
+            {
+                WaveDirector.Create(transform, roster);
+            }
         }
+        if (!RandomSpawns) return;
         for (int i = 0; i < InitialCount; i++)
         {
             Spawn();
         }
     }
 
+    // 웨이브만 쓰도록 했으면 하나씩 무작위로 소환하지 않는다
+    bool RandomSpawns => roster == null || !roster.useWaves || roster.keepRandomSpawns;
+
     void FixedUpdate()
     {
+        if (!RandomSpawns) return;
         if (delay != 0)
         {
             delay--;

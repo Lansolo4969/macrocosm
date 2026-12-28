@@ -3,19 +3,26 @@ using UnityEditor;
 using UnityEngine;
 
 /// <summary>
-/// 적 등장 에디터: 적 몇 마리를 한 묶음으로, 어떤 궤적을 어떤 속도로 따라 등장시킬지 만든다.
+/// 적 궤적 에디터. 탭 두 개로 이루어진다.
+/// - 등장 패턴: 적 몇 마리를 한 묶음으로, 어떤 궤적을 어떤 속도로 따라 등장시킬지 만든다.
+/// - 줄지어 이동: 화면에 같은 적이 쌓였을 때 확률로 함께 따라갈 궤적을 만든다(WaveToolWindow.Formation.cs).
+/// 등장 패턴들을 언제 어떤 순서로 열지는 플레이 루프 에디터(PlayLoopWindow)에서 정한다.
 /// 오른쪽 미리보기에서 궤적의 점을 끌어 옮기고, 게임과 같은 로직(EnemyBrain)으로 움직임을 바로 본다.
 /// </summary>
-public class WaveToolWindow : EditorWindow
+public partial class WaveToolWindow : EditorWindow
 {
     const string WaveFolder = "Assets/Data/Waves";
     const string RosterPath = "Assets/Data/Enemies/EnemyRoster.asset";
     const float ListWidth = 210f;
     const float PreviewWidth = 330f;
-    const float PreviewZoom = 0.72f;      // 화면 밖의 등장 지점까지 보이도록 조금 축소해 보여 준다
     const float PointHandle = 9f;
     const int RestartWait = 40;
 
+    const int WaveTab = 0;
+    const int FormationTab = 1;
+    const int FormationPreset = 5;
+
+    static readonly string[] TabLabels = { "등장 패턴", "줄지어 이동(쌓였을 때)" };
     static readonly string[] MirrorLabels = { "모두 같은 궤적", "번갈아 좌우 뒤집기", "모두 좌우 뒤집기" };
     static readonly string[] RepeatLabels = { "한 번", "고리처럼 반복(끝→시작)", "왕복" };
     static readonly string[] EndLabels = { "평소대로 활동(적 정의의 이동·공격)", "그대로 날아가 화면 밖에서 사라짐", "그 자리에 멈춰 공격만", "그 자리에서 바로 사라짐" };
@@ -28,6 +35,8 @@ public class WaveToolWindow : EditorWindow
     // 궤적 미리 만들기
     static readonly string[] PresetLabels = { "궤적 미리 만들기…", "위→아래 직선", "S자로 내려가기", "왼쪽→오른쪽 가로지르기", "내려왔다 U턴", "원 돌기(고리 반복)", "옆에서 들어와 자리 잡기" };
 
+    int tab;
+
     readonly List<EnemyWave> waves = new List<EnemyWave>();
     EnemyWave selected;
     SerializedObject serialized;
@@ -38,34 +47,36 @@ public class WaveToolWindow : EditorWindow
     GUIStyle headerStyle;
 
     // 미리보기
-    class PreviewEnemy
-    {
-        public EnemyBrain brain;
-        public EnemyDefinition definition;
-        public Color color;
-    }
-    readonly BulletSimulator sim = new BulletSimulator();
-    readonly List<PreviewEnemy> enemies = new List<PreviewEnemy>();
+    readonly EnemyPreviewStage stage = new EnemyPreviewStage();
     readonly List<EnemyWave.Spawn> spawns = new List<EnemyWave.Spawn>();
-    readonly Dictionary<AnimationClip, ObjectReferenceKeyframe[]> spriteKeys = new Dictionary<AnimationClip, ObjectReferenceKeyframe[]>();
     int waveFrame;
     int restartWait;
     bool playing = true;
     bool loopPreview = true;
-    bool showBullets = true;
     float previewSpeed = 1f;
     float simTime;
     double lastTime;
     int dragPoint = -1;
 
-    [MenuItem("Tools/적 등장 에디터")]
+    [MenuItem("Tools/적 궤적 에디터")]
     static void Open()
     {
-        GetWindow<WaveToolWindow>("적 등장 에디터").minSize = new Vector2(ListWidth + 380f + PreviewWidth, 600f);
+        GetWindow<WaveToolWindow>("적 궤적 에디터").minSize = new Vector2(ListWidth + 380f + PreviewWidth, 600f);
+    }
+
+    /// <summary>이 등장 패턴을 골라 연다.</summary>
+    public static void Open(EnemyWave wave)
+    {
+        Open();
+        var window = GetWindow<WaveToolWindow>();
+        window.Reload();
+        window.SetTab(WaveTab);
+        window.Select(wave);
     }
 
     void OnEnable()
     {
+        titleContent = new GUIContent("적 궤적 에디터");
         Reload();
         lastTime = EditorApplication.timeSinceStartup;
     }
@@ -84,7 +95,9 @@ public class WaveToolWindow : EditorWindow
             var wave = AssetDatabase.LoadAssetAtPath<EnemyWave>(AssetDatabase.GUIDToAssetPath(guid));
             if (wave != null) waves.Add(wave);
         }
+        waves.Sort((a, b) => EditorUtility.NaturalCompare(a.displayName, b.displayName));
         roster = AssetDatabase.LoadAssetAtPath<EnemyRoster>(RosterPath);
+        ReloadFormations();
         if (selected == null && waves.Count > 0) Select(waves[0]);
         if (selected != null && !waves.Contains(selected)) Select(waves.Count > 0 ? waves[0] : null);
     }
@@ -102,11 +115,30 @@ public class WaveToolWindow : EditorWindow
     {
         if (headerStyle == null) headerStyle = new GUIStyle(EditorStyles.boldLabel) { fontSize = 13 };
 
+        int newTab = GUILayout.Toolbar(tab, TabLabels, GUILayout.Height(24f));
+        if (newTab != tab) SetTab(newTab);
+
         EditorGUILayout.BeginHorizontal();
-        DrawList();
-        DrawEditor();
+        if (tab == WaveTab)
+        {
+            DrawList();
+            DrawEditor();
+        }
+        else
+        {
+            DrawFormationList();
+            DrawFormationEditor();
+        }
         DrawPreview();
         EditorGUILayout.EndHorizontal();
+    }
+
+    void SetTab(int newTab)
+    {
+        tab = newTab;
+        GUI.FocusControl(null);
+        RestartPreview();
+        Repaint();
     }
 
     // ================= 왼쪽: 목록 =================
@@ -162,6 +194,10 @@ public class WaveToolWindow : EditorWindow
         {
             EditorGUILayout.HelpBox("등장 목록(EnemyRoster)이 없어요.", MessageType.Warning);
             return;
+        }
+        if (roster.usePlayLoop && roster.playLoop != null)
+        {
+            EditorGUILayout.HelpBox("지금 게임은 플레이 루프 '" + roster.playLoop.displayName + "'대로 진행돼요. 아래 설정은 플레이 루프를 끄면 쓰여요.", MessageType.Info);
         }
         var so = new SerializedObject(roster);
         so.Update();
@@ -324,64 +360,7 @@ public class WaveToolWindow : EditorWindow
                 Field(group, "memberOffset", "적마다 궤적 옮기기");
                 Popup(group.FindPropertyRelative("mirror"), "좌우 뒤집기", MirrorLabels);
 
-                SubHeader("궤적");
-                int preset = EditorGUILayout.Popup(0, PresetLabels);
-                if (preset > 0)
-                {
-                    serialized.ApplyModifiedProperties();
-                    Undo.RecordObject(selected, "궤적 미리 만들기");
-                    ApplyPreset(selected.groups[i], preset);
-                    EditorUtility.SetDirty(selected);
-                    serialized.Update();
-                    editGroup = i;
-                }
-                bool loopRepeat = group.FindPropertyRelative("repeat").enumValueIndex == (int)PathRepeat.Loop;
-                SerializedProperty closed = group.FindPropertyRelative("closed");
-                using (new EditorGUI.DisabledScope(loopRepeat))
-                {
-                    bool on = EditorGUILayout.Toggle(new GUIContent("처음 점과 마지막 점 잇기", "켜면 마지막 점에서 첫 점으로 이어지는 닫힌 고리 궤적이 된다. '고리처럼 반복'이면 늘 켜진다."), closed.boolValue || loopRepeat);
-                    if (!loopRepeat) closed.boolValue = on;
-                }
-                EditorGUILayout.BeginHorizontal();
-                SerializedProperty curvature = group.FindPropertyRelative("curvature");
-                EditorGUILayout.Slider(curvature, 0f, 2f, new GUIContent("꼭짓점 휘어짐(전체)", "0 = 직선으로 뾰족하게 꺾임, 1 = 보통 곡선, 2 = 크게 부풀어 휨. 점마다의 배율과 곱해진다."));
-                int bendPick = EditorGUILayout.Popup(0, BendTemplateLabels, GUILayout.Width(70f));
-                if (bendPick > 0) curvature.floatValue = BendTemplates[bendPick];
-                EditorGUILayout.EndHorizontal();
-                DrawPoints(group);
-
-                SubHeader("속도와 가속도");
-                Field(group, "speed", "처음 속도(유닛/프레임)");
-                Field(group, "acceleration", "가속도(프레임마다)");
-                Field(group, "minSpeed", "최저 속도");
-                Field(group, "maxSpeed", "최고 속도");
-                DrawSpeedCurves(group);
-
-                SubHeader("반복과 끝");
-                Popup(group.FindPropertyRelative("repeat"), "궤적 반복", RepeatLabels);
-                using (new EditorGUI.DisabledScope(group.FindPropertyRelative("repeat").enumValueIndex == 0))
-                {
-                    Field(group, "laps", "도는 횟수(0 = 끝없이)");
-                }
-                Popup(group.FindPropertyRelative("end"), "궤적을 마치면", EndLabels);
-
-                SubHeader("궤적 중 행동");
-                Field(group, "facePath", "가는 방향으로 몸을 돌림");
-                Field(group, "actOnPath", "궤적 중에도 공격");
-                Field(group, "firstActionDelay", "첫 공격까지(프레임, -1 = 적 설정)");
-
-                SubHeader("특수 효과");
-                Field(group, "spawnEffect", "나타날 때 이펙트");
-                Field(group, "invincibleOnPath", "궤적 중 무적(먹히지도 않음)");
-                Field(group, "trail", "궤적 중 꼬리(트레일)");
-                if (group.FindPropertyRelative("trail").boolValue)
-                {
-                    EditorGUI.indentLevel++;
-                    Field(group, "trailColor", "꼬리 색");
-                    Field(group, "trailTime", "꼬리 길이(초)");
-                    Field(group, "trailWidth", "꼬리 굵기");
-                    EditorGUI.indentLevel--;
-                }
+                DrawPathFields(group, serialized, selected, selected.groups[i], "나타날 때 이펙트");
             }
             EditorGUILayout.EndVertical();
         }
@@ -397,6 +376,68 @@ public class WaveToolWindow : EditorWindow
             serialized.Update();
             editGroup = selected.groups.Count - 1;
             list.GetArrayElementAtIndex(list.arraySize - 1).isExpanded = true;
+        }
+    }
+
+    // 궤적, 속도, 반복, 궤적 중 행동, 특수 효과(두 탭이 같이 쓴다)
+    void DrawPathFields(SerializedProperty group, SerializedObject so, Object asset, EnemyWave.Group data, string effectLabel)
+    {
+        SubHeader("궤적");
+        int preset = EditorGUILayout.Popup(0, PresetLabels);
+        if (preset > 0)
+        {
+            so.ApplyModifiedProperties();
+            Undo.RecordObject(asset, "궤적 미리 만들기");
+            ApplyPreset(data, preset);
+            EditorUtility.SetDirty(asset);
+            so.Update();
+        }
+        bool loopRepeat = group.FindPropertyRelative("repeat").enumValueIndex == (int)PathRepeat.Loop;
+        SerializedProperty closed = group.FindPropertyRelative("closed");
+        using (new EditorGUI.DisabledScope(loopRepeat))
+        {
+            bool on = EditorGUILayout.Toggle(new GUIContent("처음 점과 마지막 점 잇기", "켜면 마지막 점에서 첫 점으로 이어지는 닫힌 고리 궤적이 된다. '고리처럼 반복'이면 늘 켜진다."), closed.boolValue || loopRepeat);
+            if (!loopRepeat) closed.boolValue = on;
+        }
+        EditorGUILayout.BeginHorizontal();
+        SerializedProperty curvature = group.FindPropertyRelative("curvature");
+        EditorGUILayout.Slider(curvature, 0f, 2f, new GUIContent("꼭짓점 휘어짐(전체)", "0 = 직선으로 뾰족하게 꺾임, 1 = 보통 곡선, 2 = 크게 부풀어 휨. 점마다의 배율과 곱해진다."));
+        int bendPick = EditorGUILayout.Popup(0, BendTemplateLabels, GUILayout.Width(70f));
+        if (bendPick > 0) curvature.floatValue = BendTemplates[bendPick];
+        EditorGUILayout.EndHorizontal();
+        DrawPoints(group);
+
+        SubHeader("속도와 가속도");
+        Field(group, "speed", "처음 속도(유닛/프레임)");
+        Field(group, "acceleration", "가속도(프레임마다)");
+        Field(group, "minSpeed", "최저 속도");
+        Field(group, "maxSpeed", "최고 속도");
+        DrawSpeedCurves(group);
+
+        SubHeader("반복과 끝");
+        Popup(group.FindPropertyRelative("repeat"), "궤적 반복", RepeatLabels);
+        using (new EditorGUI.DisabledScope(group.FindPropertyRelative("repeat").enumValueIndex == 0))
+        {
+            Field(group, "laps", "도는 횟수(0 = 끝없이)");
+        }
+        Popup(group.FindPropertyRelative("end"), "궤적을 마치면", EndLabels);
+
+        SubHeader("궤적 중 행동");
+        Field(group, "facePath", "가는 방향으로 몸을 돌림");
+        Field(group, "actOnPath", "궤적 중에도 공격");
+        Field(group, "firstActionDelay", "첫 공격까지(프레임, -1 = 적 설정)");
+
+        SubHeader("특수 효과");
+        Field(group, "spawnEffect", effectLabel);
+        Field(group, "invincibleOnPath", "궤적 중 무적(먹히지도 않음)");
+        Field(group, "trail", "궤적 중 꼬리(트레일)");
+        if (group.FindPropertyRelative("trail").boolValue)
+        {
+            EditorGUI.indentLevel++;
+            Field(group, "trailColor", "꼬리 색");
+            Field(group, "trailTime", "꼬리 길이(초)");
+            Field(group, "trailWidth", "꼬리 굵기");
+            EditorGUI.indentLevel--;
         }
     }
 
@@ -559,7 +600,7 @@ public class WaveToolWindow : EditorWindow
                 for (int k = 0; k < 8; k++)
                 {
                     float a = (90f + k * 45f) * Mathf.Deg2Rad;
-                    g.points.Add(new Vector2(0f, 2f) + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * 1.6f);
+                    g.points.Add(Snap(new Vector2(0f, 2f) + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * 1.6f));
                 }
                 g.repeat = PathRepeat.Loop; g.laps = 3; g.end = PathEnd.Normal; g.closed = true;
                 break;
@@ -575,9 +616,9 @@ public class WaveToolWindow : EditorWindow
 
     void RestartPreview()
     {
-        sim.Clear();
-        enemies.Clear();
+        stage.Clear();
         waveFrame = 0;
+        previewJoined = false;
         restartWait = 0;
         simTime = 0f;
     }
@@ -594,7 +635,7 @@ public class WaveToolWindow : EditorWindow
         double now = EditorApplication.timeSinceStartup;
         float elapsed = Mathf.Min((float)(now - lastTime), 0.25f);
         lastTime = now;
-        if (!playing || selected == null) return;
+        if (!playing || !HasTarget) return;
 
         simTime += elapsed * previewSpeed;
         bool stepped = false;
@@ -609,35 +650,23 @@ public class WaveToolWindow : EditorWindow
 
     void StepPreview()
     {
-        BulletSimulator.ViewScale = 1f;
-        if (selected == null) return;
+        if (!HasTarget) return;
 
-        // 소환
-        if (waveFrame <= selected.LastSpawnFrame)
+        if (tab == FormationTab)
+        {
+            StepFormation();
+        }
+        else if (waveFrame <= selected.LastSpawnFrame)
         {
             spawns.Clear();
             selected.CollectSpawns(waveFrame, spawns);
-            foreach (EnemyWave.Spawn spawn in spawns)
-            {
-                var brain = new EnemyBrain();
-                brain.BeginPath(spawn.group.enemy, spawn.group, spawn.index);
-                enemies.Add(new PreviewEnemy { brain = brain, definition = spawn.group.enemy, color = spawn.group.enemy.color });
-            }
+            foreach (EnemyWave.Spawn spawn in spawns) stage.Add(spawn);
         }
         waveFrame++;
-
-        // 이동과 공격
-        for (int i = enemies.Count - 1; i >= 0; i--)
-        {
-            EnemyBrain brain = enemies[i].brain;
-            BulletPattern fired = brain.Step(sim.Target);
-            if (fired != null && showBullets) sim.Fire(fired, brain.Position);
-            if (brain.WantsDespawn) enemies.RemoveAt(i);
-        }
-        sim.Step();
+        stage.Step();
 
         // 다 끝났으면 다시
-        bool done = waveFrame > selected.LastSpawnFrame && AllSettled();
+        bool done = tab == FormationTab ? FormationDone() : waveFrame > selected.LastSpawnFrame && AllSettled();
         if (done && loopPreview)
         {
             restartWait++;
@@ -645,14 +674,24 @@ public class WaveToolWindow : EditorWindow
         }
     }
 
+    // 지금 탭에서 미리 볼 것이 있는지
+    bool HasTarget => tab == FormationTab ? selectedFormation != null : selected != null;
+
+    // 미리보기에서 점을 끌어 옮길 궤적(없으면 null)과 그것이 들어 있는 에셋
+    EnemyWave.Group EditedPath => tab == FormationTab
+        ? (selectedFormation != null ? selectedFormation.path : null)
+        : (selected != null && editGroup < selected.groups.Count ? selected.groups[editGroup] : null);
+    Object EditedAsset => tab == FormationTab ? selectedFormation : (Object)selected;
+    SerializedObject EditedSerialized => tab == FormationTab ? serializedFormation : serialized;
+
     // 남은 적이 모두 궤적을 마쳤는지(평소 활동/멈춤으로 남은 적은 끝난 것으로 본다)
     bool AllSettled()
     {
-        foreach (PreviewEnemy e in enemies)
+        foreach (EnemyPreviewStage.Enemy e in stage.enemies)
         {
             if (e.brain.OnPath) return false;
         }
-        foreach (PreviewEnemy e in enemies)
+        foreach (EnemyPreviewStage.Enemy e in stage.enemies)
         {
             Vector2 p = e.brain.Position;
             if (Mathf.Abs(p.x) < 4.5f && Mathf.Abs(p.y) < 7.5f && !e.brain.Idle && e.brain.CurrentAction == null) return false; // 떠나는 중
@@ -665,38 +704,27 @@ public class WaveToolWindow : EditorWindow
         EditorGUILayout.BeginVertical(GUILayout.Width(PreviewWidth));
         EditorGUILayout.LabelField("미리보기", headerStyle);
 
-        BulletSimulator.ViewScale = 1f;
         // 창 높이에 맞춘다(아래 버튼들이 가려지지 않게)
-        float ratio = BulletSimulator.FieldHalfHeight / BulletSimulator.FieldHalfWidth;
-        float height = Mathf.Min((PreviewWidth - 10f) * ratio, position.height - 190f);
-        float width = height / ratio;
-        Rect rect = GUILayoutUtility.GetRect(width, height, GUILayout.ExpandWidth(false));
-        EditorGUI.DrawRect(rect, new Color(0.03f, 0.03f, 0.05f, 1f));
-        BulletSimulator.SetView(PreviewZoom, new Vector2(0f, 0.4f));
-
+        Rect rect = stage.Layout(PreviewWidth - 10f, position.height - 216f);
         HandleMouse(rect);
 
-        if (Event.current.type == EventType.Repaint && selected != null)
+        if (Event.current.type == EventType.Repaint && HasTarget)
         {
             GUI.BeginClip(rect);
             var local = new Rect(0f, 0f, rect.width, rect.height);
-
-            // 실제 게임 화면의 테두리
-            Vector2 min = BulletSimulator.ToPreview(local, new Vector2(-BulletSimulator.FieldHalfWidth, BulletSimulator.FieldHalfHeight));
-            Vector2 max = BulletSimulator.ToPreview(local, new Vector2(BulletSimulator.FieldHalfWidth, -BulletSimulator.FieldHalfHeight));
-            Handles.DrawSolidRectangleWithOutline(new Rect(min, max - min), new Color(0.07f, 0.07f, 0.12f, 1f), new Color(1f, 1f, 1f, 0.35f));
-
-            DrawPaths(local);
-
-            foreach (PreviewEnemy e in enemies)
+            EnemyPreviewStage.DrawField(local);
+            if (tab == WaveTab)
             {
-                Sprite sprite = SpriteAt(e.definition, e.brain.Clip, e.brain.ClipFrame);
-                Vector2 position = e.brain.Position + new Vector2(0f, e.brain.Bob);
-                if (sprite != null) BulletSimulator.DrawSprite(local, sprite, position, 1f, e.brain.Facing, e.color);
-                else BulletSimulator.DrawDot(local, position, e.color, 10f);
+                for (int g = 0; g < selected.groups.Count; g++)
+                {
+                    if (selected.groups[g] != null) DrawPath(local, selected.groups[g], selected.groups[g].count, GroupColors[g % GroupColors.Length], g == editGroup);
+                }
             }
-            sim.DrawPlayer(local);
-            if (showBullets) sim.DrawBullets(local);
+            else
+            {
+                DrawPath(local, selectedFormation.path, Mathf.Max(selectedFormation.minCount, selectedFormation.maxCount), GroupColors[1], true);
+            }
+            stage.DrawActors(local);
             GUI.EndClip();
         }
 
@@ -713,73 +741,67 @@ public class WaveToolWindow : EditorWindow
         previewSpeed = EditorGUILayout.Slider("재생 속도", previewSpeed, 0.1f, 3f);
         EditorGUIUtility.labelWidth = 0f;
         loopPreview = EditorGUILayout.ToggleLeft("끝나면 다시 재생", loopPreview);
-        showBullets = EditorGUILayout.ToggleLeft("탄막도 보기", showBullets);
+        stage.showBullets = EditorGUILayout.ToggleLeft("탄막도 보기", stage.showBullets);
         EditorGUILayout.LabelField("밝은 테두리: 실제 게임 화면 · 하늘색 원: 플레이어(Shift+드래그로 이동)\n" +
-            (waveFrame / 50f).ToString("0.0") + "초 · 적 " + enemies.Count + "마리 · 탄환 " + sim.BulletCount + "발", EditorStyles.wordWrappedMiniLabel);
+            (waveFrame / 50f).ToString("0.0") + "초 · 적 " + stage.enemies.Count + "마리 · 탄환 " + stage.sim.BulletCount + "발", EditorStyles.wordWrappedMiniLabel);
 
         EditorGUILayout.Space(6f);
-        using (new EditorGUI.DisabledScope(!Application.isPlaying || selected == null))
+        using (new EditorGUI.DisabledScope(!Application.isPlaying || !HasTarget))
         {
-            if (GUILayout.Button("실행 중인 게임에서 실행")) WaveRunner.Play(selected);
+            if (GUILayout.Button("실행 중인 게임에서 실행"))
+            {
+                if (tab == WaveTab) WaveRunner.Play(selected);
+                else PlayFormationInGame();
+            }
         }
         EditorGUILayout.EndVertical();
     }
 
-    // 묶음마다 궤적을 그린다. 편집 중인 묶음은 진하게, 점도 보여 준다.
-    void DrawPaths(Rect local)
+    // 궤적 하나를 그린다. 편집 중이면 진하게, 점도 보여 준다.
+    void DrawPath(Rect local, EnemyWave.Group group, int count, Color color, bool editing)
     {
-        for (int g = 0; g < selected.groups.Count; g++)
+        int shown = group.mirror == WaveMirror.Alternate || group.memberOffset != Vector2.zero ? Mathf.Min(count, 6) : 1;
+        for (int m = 0; m < shown; m++)
         {
-            EnemyWave.Group group = selected.groups[g];
-            if (group == null) continue;
-            bool editing = g == editGroup;
-            Color color = GroupColors[g % GroupColors.Length];
+            EnemyPath path = group.BuildPath(m);
+            var line = new Vector3[path.PointCount];
+            for (int k = 0; k < line.Length; k++) line[k] = BulletSimulator.ToPreview(local, path.PointAt(k));
+            Color c = color;
+            c.a = m == 0 ? (editing ? 0.95f : 0.45f) : 0.2f;
+            Handles.color = c;
+            Handles.DrawAAPolyLine(m == 0 && editing ? 3f : 2f, line);
 
-            int shown = group.mirror == WaveMirror.Alternate || group.memberOffset != Vector2.zero ? Mathf.Min(group.count, 6) : 1;
-            for (int m = 0; m < shown; m++)
+            if (m == 0 && line.Length > 1)
             {
-                EnemyPath path = group.BuildPath(m);
-                var line = new Vector3[path.PointCount];
-                for (int k = 0; k < line.Length; k++) line[k] = BulletSimulator.ToPreview(local, path.PointAt(k));
-                Color c = color;
-                c.a = m == 0 ? (editing ? 0.95f : 0.45f) : 0.2f;
-                Handles.color = c;
-                Handles.DrawAAPolyLine(m == 0 && editing ? 3f : 2f, line);
-
-                if (m == 0 && line.Length > 1)
-                {
-                    // 진행 방향 화살표(끝 부분)
-                    Vector2 end = path.Evaluate(path.Length, out Vector2 dir);
-                    Vector2 tip = BulletSimulator.ToPreview(local, end);
-                    Vector2 back = new Vector2(-dir.x, dir.y) * 9f;
-                    Vector2 side = new Vector2(dir.y, dir.x) * 5f;
-                    Handles.DrawAAConvexPolygon(tip, tip + back + side, tip + back - side);
-                }
+                // 진행 방향 화살표(끝 부분)
+                Vector2 end = path.Evaluate(path.Length, out Vector2 dir);
+                Vector2 tip = BulletSimulator.ToPreview(local, end);
+                Vector2 back = new Vector2(-dir.x, dir.y) * 9f;
+                Vector2 side = new Vector2(dir.y, dir.x) * 5f;
+                Handles.DrawAAConvexPolygon(tip, tip + back + side, tip + back - side);
             }
+        }
 
-            if (!editing) continue;
-            for (int p = 0; p < group.points.Count; p++)
-            {
-                Vector2 at = BulletSimulator.ToPreview(local, group.points[p]);
-                var box = new Rect(at.x - PointHandle * 0.5f, at.y - PointHandle * 0.5f, PointHandle, PointHandle);
-                EditorGUI.DrawRect(box, p == dragPoint ? Color.white : color);
-                GUI.Label(new Rect(at.x + 6f, at.y - 8f, 24f, 16f), (p + 1).ToString(), EditorStyles.miniBoldLabel);
-            }
+        if (!editing) return;
+        for (int p = 0; p < group.points.Count; p++)
+        {
+            Vector2 at = BulletSimulator.ToPreview(local, group.points[p]);
+            var box = new Rect(at.x - PointHandle * 0.5f, at.y - PointHandle * 0.5f, PointHandle, PointHandle);
+            EditorGUI.DrawRect(box, p == dragPoint ? Color.white : color);
+            GUI.Label(new Rect(at.x + 6f, at.y - 8f, 24f, 16f), (p + 1).ToString(), EditorStyles.miniBoldLabel);
         }
     }
 
     void HandleMouse(Rect rect)
     {
-        if (selected == null || editGroup >= selected.groups.Count) return;
-        EnemyWave.Group group = selected.groups[editGroup];
         Event e = Event.current;
+        EnemyWave.Group group = EditedPath;
+        if (group == null) return;
         if (!rect.Contains(e.mousePosition) && e.type != EventType.MouseUp && dragPoint < 0) return;
 
-        if (e.shift && (e.type == EventType.MouseDown || e.type == EventType.MouseDrag) && e.button == 0)
+        if (e.shift)
         {
-            sim.Target = BulletSimulator.ToWorld(rect, e.mousePosition);
-            e.Use();
-            Repaint();
+            if (stage.DragPlayer(rect)) Repaint();
             return;
         }
 
@@ -793,20 +815,20 @@ public class WaveToolWindow : EditorWindow
         switch (e.type)
         {
             case EventType.MouseDown when e.button == 0 && e.clickCount == 2 && hit < 0:
-                Undo.RecordObject(selected, "궤적 점 추가");
+                Undo.RecordObject(EditedAsset, "궤적 점 추가");
                 group.points.Add(Snap(BulletSimulator.ToWorld(rect, e.mousePosition)));
                 Changed();
                 e.Use();
                 break;
             case EventType.MouseDown when e.button == 0 && hit >= 0:
-                Undo.RecordObject(selected, "궤적 점 옮기기");
+                Undo.RecordObject(EditedAsset, "궤적 점 옮기기");
                 dragPoint = hit;
                 e.Use();
                 break;
             case EventType.MouseDown when e.button == 1 && hit >= 0:
                 if (group.points.Count > 2)
                 {
-                    Undo.RecordObject(selected, "궤적 점 지우기");
+                    Undo.RecordObject(EditedAsset, "궤적 점 지우기");
                     group.points.RemoveAt(hit);
                     if (hit < group.bends.Count) group.bends.RemoveAt(hit);
                     Changed();
@@ -815,8 +837,8 @@ public class WaveToolWindow : EditorWindow
                 break;
             case EventType.MouseDrag when dragPoint >= 0:
                 group.points[dragPoint] = Snap(BulletSimulator.ToWorld(rect, e.mousePosition));
-                EditorUtility.SetDirty(selected);
-                serialized.Update();
+                EditorUtility.SetDirty(EditedAsset);
+                EditedSerialized.Update();
                 e.Use();
                 Repaint();
                 break;
@@ -830,49 +852,14 @@ public class WaveToolWindow : EditorWindow
 
     void Changed()
     {
-        EditorUtility.SetDirty(selected);
-        serialized.Update();
+        EditorUtility.SetDirty(EditedAsset);
+        EditedSerialized.Update();
         RestartPreviewSoft();
     }
 
     static Vector2 Snap(Vector2 world)
     {
         return new Vector2(Mathf.Round(world.x * 20f) / 20f, Mathf.Round(world.y * 20f) / 20f);
-    }
-
-    // 애니메이션의 frame 프레임째 스프라이트. 없으면 프리팹의 그림.
-    Sprite SpriteAt(EnemyDefinition definition, AnimationClip clip, int frame)
-    {
-        if (clip != null)
-        {
-            if (!spriteKeys.TryGetValue(clip, out ObjectReferenceKeyframe[] keys))
-            {
-                keys = null;
-                foreach (EditorCurveBinding binding in AnimationUtility.GetObjectReferenceCurveBindings(clip))
-                {
-                    if (binding.type == typeof(SpriteRenderer) && binding.propertyName == "m_Sprite")
-                    {
-                        keys = AnimationUtility.GetObjectReferenceCurve(clip, binding);
-                        break;
-                    }
-                }
-                spriteKeys[clip] = keys;
-            }
-            if (keys != null && keys.Length > 0)
-            {
-                float time = frame * BulletSimulator.SimStep;
-                if (clip.isLooping && clip.length > 0f) time %= clip.length;
-                Sprite sprite = keys[0].value as Sprite;
-                for (int i = 0; i < keys.Length && keys[i].time <= time; i++) sprite = keys[i].value as Sprite;
-                if (sprite != null) return sprite;
-            }
-        }
-        if (definition != null && definition.prefab != null)
-        {
-            var renderer = definition.prefab.GetComponentInChildren<SpriteRenderer>(true);
-            if (renderer != null) return renderer.sprite;
-        }
-        return null;
     }
 
     // ---- 작은 도우미 ----
@@ -894,13 +881,13 @@ public class WaveToolWindow : EditorWindow
     static void Field(SerializedObject so, string property, string label)
     {
         SerializedProperty p = so.FindProperty(property);
-        EditorGUILayout.PropertyField(p, new GUIContent(label, p.tooltip));
+        TitledAssetField.Layout(p, new GUIContent(label, p.tooltip));
     }
 
     static void Field(SerializedProperty parent, string property, string label)
     {
         SerializedProperty p = parent.FindPropertyRelative(property);
-        EditorGUILayout.PropertyField(p, new GUIContent(label, p.tooltip), true);
+        TitledAssetField.Layout(p, new GUIContent(label, p.tooltip));
     }
 
     static void Popup(SerializedProperty p, string label, string[] labels)

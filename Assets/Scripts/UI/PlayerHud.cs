@@ -36,6 +36,12 @@ public class PlayerHud : MonoBehaviour
 
     public int Hp { get; private set; }
     public int Score { get; private set; }
+    /// <summary>남은 체력의 비율(%).</summary>
+    public float HpPercent => Mathf.Max(0f, Hp * 100f / MaxHp);
+    /// <summary>이번 판에 맞은 횟수.</summary>
+    public int HitCount { get; private set; }
+    /// <summary>이번 판에 처치한 적의 수.</summary>
+    public int KillCount { get; private set; }
     /// <summary>개발자용 무적: 켜져 있으면 피해를 전혀 입지 않는다.</summary>
     public bool GodMode { get; set; }
 
@@ -151,11 +157,19 @@ public class PlayerHud : MonoBehaviour
         Score += amount;
     }
 
+    /// <summary>적을 처치했다.</summary>
+    public void AddKill(int score)
+    {
+        KillCount++;
+        AddScore(score);
+    }
+
     /// <summary>플레이어가 무적이 아니면 피해를 입힌다.</summary>
     public void TakeDamage(int amount, Vector3 damagePosition)
     {
         if (player.Invincible || GodMode) return;
 
+        HitCount++;
         player.OnHit(damagePosition);
         Time.timeScale = HitTimeScale;
         hitStun = true;

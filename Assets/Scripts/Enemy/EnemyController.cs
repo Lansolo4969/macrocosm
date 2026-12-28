@@ -95,7 +95,7 @@ public class EnemyController : MonoBehaviour, IEatable
 
     /// <summary>
     /// 지금 상태. 0 평소, 1 공격 중, 2 삼켜짐, 3 뱉어져 기절한 채 날아감,
-    /// 4 등장 중, 5 콤보, 6 정신 차리는 중, 7 죽음.
+    /// 4 등장 중, 5 콤보, 6 정신 차리는 중, 7 죽음, 8 줄지어 이동.
     /// </summary>
     public EnemyState State
     {
@@ -118,6 +118,8 @@ public class EnemyController : MonoBehaviour, IEatable
         }
     }
 
+    /// <summary>이 적이 나온 등장 패턴(등장 패턴으로 나오지 않았으면 null).</summary>
+    public EnemyWave SourceWave { get; private set; }
     /// <summary>적 정의대로 움직이는 적인지.</summary>
     public bool IsDefined => definition != null;
     /// <summary>무적(등장 패턴의 '궤적 중 무적'). 피해를 입지 않고 먹히지도 않는다.</summary>
@@ -200,11 +202,13 @@ public class EnemyController : MonoBehaviour, IEatable
         Active.Add(this);
     }
 
-    /// <summary>생성 직후 호출한다. 등장 패턴(group)의 index번째 적으로서 궤적을 따라 나타난다.</summary>
-    public void InitOnPath(EnemyDefinition enemyDefinition, EnemyWave.Group group, int index)
+    /// <summary>생성 직후 호출한다. 등장 패턴의 적으로서 궤적을 따라 나타난다.</summary>
+    public void InitOnPath(EnemyDefinition enemyDefinition, EnemyWave.Spawn spawn)
     {
+        EnemyWave.Group group = spawn.group;
         Init(enemyDefinition);
-        brain.BeginPath(enemyDefinition, group, index);
+        SourceWave = spawn.wave;
+        brain.BeginPath(enemyDefinition, group, spawn.index);
         applied = brain.Position;
         tf.SetPositionAndRotation(applied, Quaternion.AngleAxis(brain.Facing, Vector3.forward));
 
@@ -214,6 +218,17 @@ public class EnemyController : MonoBehaviour, IEatable
             Instantiate(group.spawnEffect, applied, Quaternion.identity, RuntimeGroup.Effects);
         }
         SetWaveEffects(true);
+    }
+
+    /// <summary>줄지어 이동에 낀다: 줄의 index번째로 궤적을 따라간다.</summary>
+    public void JoinFormation(EnemyFormation formation, int index)
+    {
+        waveGroup = formation.path;
+        brain.JoinFormation(formation.path, index, formation.JoinFrames(index));
+        if (waveGroup.spawnEffect != null)
+        {
+            Instantiate(waveGroup.spawnEffect, tf.position, Quaternion.identity, RuntimeGroup.Effects);
+        }
     }
 
     // 궤적 중 효과(무적·꼬리)를 켜고 끈다
@@ -233,14 +248,18 @@ public class EnemyController : MonoBehaviour, IEatable
             {
                 waveTrail = Body.gameObject.AddComponent<TrailRenderer>();
                 waveTrail.sharedMaterial = new Material(Shader.Find("Sprites/Default"));
+                waveTrail.endWidth = 0f;
+                waveTrail.sortingOrder = Body.GetComponent<SpriteRenderer>().sortingOrder - 1;
+            }
+            if (on)
+            {
+                // 등장할 때와 줄지어 이동할 때의 꼬리가 다를 수 있다
                 waveTrail.time = waveGroup.trailTime;
                 waveTrail.startWidth = waveGroup.trailWidth;
-                waveTrail.endWidth = 0f;
                 Color end = waveGroup.trailColor;
                 end.a = 0f;
                 waveTrail.startColor = waveGroup.trailColor;
                 waveTrail.endColor = end;
-                waveTrail.sortingOrder = Body.GetComponent<SpriteRenderer>().sortingOrder - 1;
             }
             waveTrail.emitting = on;
         }
@@ -253,7 +272,7 @@ public class EnemyController : MonoBehaviour, IEatable
         brain.Position += (Vector2)tf.position - applied;
 
         BulletPattern fired = brain.Step(playerTf.position);
-        if (waveEffectsOn && !brain.OnPath) SetWaveEffects(false); // 궤적을 마쳤다
+        SetWaveEffects(brain.OnPath); // 궤적에 들어서거나 마쳤으면 바뀐다
         if (brain.WantsDespawn)
         {
             // 등장 패턴의 궤적을 마치고 떠났다: 점수 없이 사라진다
@@ -743,7 +762,7 @@ public class EnemyController : MonoBehaviour, IEatable
             FreeComboMembers();
         }
 
-        PlayerHud.Instance.AddScore(definition != null ? definition.killScore : KillScore);
+        PlayerHud.Instance.AddKill(definition != null ? definition.killScore : KillScore);
         Active.Remove(this); // Destroy는 프레임 끝에 처리되므로 조준 대상에서는 바로 뺀다
         Destroy(gameObject);
     }

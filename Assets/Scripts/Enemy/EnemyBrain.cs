@@ -13,6 +13,7 @@ public enum EnemyState
     Combo = 5,       // 콤보 타임에 불려 가 자리를 지키는 중
     Recovering = 6,  // 뱉어져 멈춘 뒤 정신을 차리는 중: 잠깐 공격하지 않는다
     Dead = 7,        // 죽어서 사라지는 중
+    Formation = 8,   // 줄지어 이동 중: 무리와 함께 줄을 서서 궤적을 따라가는 중(공격하지 않을 때)
 }
 
 /// <summary>
@@ -32,6 +33,9 @@ public class EnemyBrain
     const float MinLeaveSpeed = 0.03f;        // 아무리 가까워도 이만큼은 걸려 부드럽게 움직인다
     const float ChaseEase = 0.08f;        // 추격: 원하는 속도로 바뀌는 정도(프레임마다)
     const int RecoverFrames = 40;
+    const float JoinTurn = 8f;            // 줄을 서러 가며 몸을 돌리는 정도(도/프레임)
+    const float JoinTolerance = 0.15f;
+    const float BobFade = 0.05f;
     const float ScreenHalfWidth = PlayField.DesignHalfWidth; // 이 밖(화면 밖)에서는 패턴을 시작하지도, 쏘지도 않는다
     const float ScreenHalfHeight = PlayField.HalfHeight;         // 뱉어져 멈춘 뒤 다시 공격할 수 있을 때까지
 
@@ -43,6 +47,7 @@ public class EnemyBrain
         Combo = 3,   // 콤보에 불려 가 정해진 자리를 지키는 중(ComboDirector가 붙잡고 놓는다)
         Held = 4,    // 삼켜졌거나 뱉어져 날아가는 중: 두뇌가 멈춰 있다
         Recover = 5, // 풀려난 직후 정신 차리는 중
+        Join = 6,    // 줄지어 이동: 궤적의 첫 점으로 모이는 중
     }
 
     EnemyDefinition definition;
@@ -84,6 +89,8 @@ public class EnemyBrain
     bool leaving;          // 궤적을 마치고 화면 밖으로 날아가는 중
     Vector2 leaveVelocity;
     bool stayPut;          // 궤적을 마치고 그 자리를 지키는 중
+    bool inFormation;      // 지금 궤적이 줄지어 이동(EnemyFormation)의 것인지
+    float bobWeight;       // 둥실거림의 세기. 궤적에 들고 날 때 서서히 바뀐다
 
     /// <summary>둥실거림을 뺀 위치.</summary>
     public Vector2 Position;
@@ -110,7 +117,8 @@ public class EnemyBrain
                 case Phase.Combo: return EnemyState.Combo;
                 case Phase.Act: return EnemyState.Attacking;
                 case Phase.Enter: return EnemyState.Entering;
-                default: return onPath ? EnemyState.Entering : EnemyState.Normal;
+                case Phase.Join: return EnemyState.Formation;
+                default: return !onPath ? EnemyState.Normal : inFormation ? EnemyState.Formation : EnemyState.Entering;
             }
         }
     }
@@ -128,6 +136,7 @@ public class EnemyBrain
         gliding = false;
         chaseVelocity = Vector2.zero;
         onPath = false;
+        inFormation = false;
         leaving = false;
         stayPut = false;
         Facing = 0f;
@@ -158,6 +167,8 @@ public class EnemyBrain
     public EnemyDefinition.Action CurrentAction => phase == Phase.Act ? definition.actions[actionIndex] : null;
     /// <summary>등장 패턴의 궤적을 따라가는 중(반복 포함).</summary>
     public bool OnPath => onPath;
+    /// <summary>줄지어 이동 중(첫 점으로 모이는 중 포함).</summary>
+    public bool InFormation => inFormation;
     /// <summary>궤적이 끝나 사라져야 한다(화면 밖으로 나갔거나 '사라짐'으로 끝났다).</summary>
     public bool WantsDespawn { get; private set; }
     /// <summary>지금 따라가는 궤적(없으면 null).</summary>
@@ -170,6 +181,26 @@ public class EnemyBrain
     {
         path = group.BuildPath(index);
         Begin(enemyDefinition, path.Evaluate(0f, out pathHeading));
+        bobWeight = 0f;
+        StartPath(group);
+    }
+
+    /// <summary>줄지어 이동에 끼었다: frames 동안 궤적의 첫 점으로 간 뒤, 줄의 index번째로 궤적을 따라간다.</summary>
+    public void JoinFormation(EnemyWave.Group group, int index, int frames)
+    {
+        path = group.BuildPath(index);
+        pathGroup = group;
+        phase = Phase.Join;
+        inFormation = true;
+        stayPut = false;
+        chaseVelocity = Vector2.zero;
+        SetClip(definition.idleAnimation);
+        GlideOver(path.Evaluate(0f, out pathHeading), frames);
+    }
+
+    // path를 처음부터 따라가기 시작한다
+    void StartPath(EnemyWave.Group group)
+    {
         phase = Phase.Move;
         gliding = false;
         pathGroup = group;
@@ -231,6 +262,8 @@ public class EnemyBrain
         Facing = 0f;
         chaseVelocity = Vector2.zero;
         onPath = false;
+        inFormation = false;
+        bobWeight = 1f;
         leaving = false;
         stayPut = false;
         WantsDespawn = false;
@@ -262,6 +295,14 @@ public class EnemyBrain
                     phase = Phase.Move;
                     NewMoveTarget(player);
                 }
+                break;
+
+            case Phase.Join:
+                if (pathGroup.facePath) Facing = Mathf.MoveTowardsAngle(Facing, HeadingAngle(gliding ? glideVector : pathHeading), JoinTurn);
+                if (!StepGlide()) break;
+                Vector2 first = path.Evaluate(0f, out _);
+                if ((first - Position).sqrMagnitude > JoinTolerance * JoinTolerance) BeginGlide(first, ComboSpeed); // 오는 길에 밀려났으면 다시 간다
+                else StartPath(pathGroup);
                 break;
 
             case Phase.Move:
@@ -304,7 +345,8 @@ public class EnemyBrain
 
         bobFrame++;
         float bob = Mathf.Sin(bobFrame * (2f * Mathf.PI) / Mathf.Max(1, definition.bobFrames)) * definition.bobHeight;
-        Bob = onPath || leaving ? 0f : bob; // 궤적을 따라갈 때는 둥실거리지 않는다
+        bobWeight = Mathf.MoveTowards(bobWeight, onPath || leaving || phase == Phase.Join ? 0f : 1f, BobFade); // 궤적을 따라갈 때는 둥실거리지 않는다
+        Bob = bob * bobWeight;
         return fired;
     }
 
@@ -446,6 +488,7 @@ public class EnemyBrain
     void FinishPath()
     {
         onPath = false;
+        inFormation = false;
         switch (pathGroup.end)
         {
             case PathEnd.Normal:
@@ -473,15 +516,20 @@ public class EnemyBrain
     // goal까지 가는 이동을 준비한다. averageSpeed는 평균 속도(프레임당)이고, 최고 속도는 그 약 2배다.
     void BeginGlide(Vector2 goal, float averageSpeed)
     {
+        float distance = (goal - Position).magnitude;
+        GlideOver(goal, Mathf.Max(MinGlideFrames, Mathf.RoundToInt(distance / Mathf.Max(0.001f, averageSpeed))));
+    }
+
+    // frames 동안 goal까지 가는 이동을 준비한다
+    void GlideOver(Vector2 goal, int frames)
+    {
         glideVector = goal - Position;
-        float distance = glideVector.magnitude;
-        int frames = Mathf.Max(MinGlideFrames, Mathf.RoundToInt(distance / Mathf.Max(0.001f, averageSpeed)));
         glideHalf = (frames + 1) / 2;
         glideLeft = glideHalf * 2 - 1;     // 1, 2, …, half, half-1, …, 1
         glideTotal = glideHalf * glideHalf; // 위 칸 수의 합
         glideStep = 0;
         glideDelta = 1;
-        gliding = distance > 0.0001f;
+        gliding = true;
     }
 
     // 한 프레임 이동한다. 이동이 끝났으면(또는 이동 중이 아니면) true.

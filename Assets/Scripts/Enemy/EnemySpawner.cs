@@ -24,7 +24,12 @@ public class EnemySpawner : MonoBehaviour
         if (roster != null)
         {
             ComboDirector.Create(transform, roster.combos);
-            if (roster.useWaves)
+            FormationDirector.Create(transform, roster.formations);
+            if (roster.usePlayLoop && roster.playLoop != null)
+            {
+                PlayLoopDirector.Play(roster.playLoop, roster);
+            }
+            else if (roster.useWaves)
             {
                 WaveDirector.Create(transform, roster);
             }
@@ -36,8 +41,13 @@ public class EnemySpawner : MonoBehaviour
         }
     }
 
-    // 웨이브만 쓰도록 했으면 하나씩 무작위로 소환하지 않는다
-    bool RandomSpawns => roster == null || !roster.useWaves || roster.keepRandomSpawns;
+    /// <summary>게임에 등장하는 적의 목록(없으면 null).</summary>
+    public EnemyRoster Roster => roster;
+
+    // 플레이 루프나 웨이브만 쓰도록 했으면 하나씩 무작위로 소환하지 않는다
+    bool RandomSpawns => PlayLoopDirector.Current != null
+        ? PlayLoopDirector.Current.AllowsRandomSpawns
+        : roster == null || !roster.useWaves || roster.keepRandomSpawns;
 
     void FixedUpdate()
     {
@@ -61,6 +71,16 @@ public class EnemySpawner : MonoBehaviour
     {
         EnemyController enemy = Instantiate(definition.prefab, Vector3.zero, Quaternion.identity, RuntimeGroup.Enemies);
         enemy.Init(definition);
+        return enemy;
+    }
+
+    /// <summary>등장 패턴의 적 한 마리를 소환한다. 소환할 적이 정해져 있지 않으면 null.</summary>
+    public static EnemyController Spawn(EnemyWave.Spawn spawn)
+    {
+        EnemyDefinition definition = spawn.group.enemy;
+        if (definition == null || definition.prefab == null) return null;
+        EnemyController enemy = Instantiate(definition.prefab, Vector3.zero, Quaternion.identity, RuntimeGroup.Enemies);
+        enemy.InitOnPath(definition, spawn);
         return enemy;
     }
 

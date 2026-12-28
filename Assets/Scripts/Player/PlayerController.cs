@@ -106,6 +106,10 @@ public class PlayerController : MonoBehaviour
     public float AimPower { get; private set; }
     /// <summary>지금까지 뱉은 횟수. 연출 쪽에서 뱉는 순간을 알아채는 데 쓴다.</summary>
     public int SpitCount { get; private set; }
+    /// <summary>지금까지 삼킨 적의 수.</summary>
+    public int EnemiesEaten { get; private set; }
+    /// <summary>지금까지 삼킨 탄환의 수.</summary>
+    public int BulletsEaten { get; private set; }
     public int StomachCount => stomach.Count;
     /// <summary>돌진 게이지(0~칸 수). 1 이상이어야 돌진할 수 있고, 시간이 지나면 천천히 찬다.</summary>
     public float LungeCharge { get; private set; } = LungeCharges;
@@ -446,6 +450,8 @@ public class PlayerController : MonoBehaviour
 
             Vector2 at = hit.transform.position;
             Morsel morsel = edible.Eat();
+            if (morsel.captive != null) EnemiesEaten++;
+            else BulletsEaten++;
             if (stomach.Count < stomachView.Capacity)
             {
                 stomach.Add(morsel);

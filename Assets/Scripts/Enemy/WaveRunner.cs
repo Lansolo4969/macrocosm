@@ -3,7 +3,7 @@ using UnityEngine;
 
 /// <summary>
 /// 등장 패턴(EnemyWave) 하나를 처음부터 끝까지 소환한다. 다 소환하면 스스로 사라진다.
-/// 적 등장 에디터의 '실행 중인 게임에서 실행' 버튼과 WaveDirector가 쓴다.
+/// 적 궤적 에디터의 '실행 중인 게임에서 실행' 버튼과 WaveDirector가 쓴다.
 /// </summary>
 public class WaveRunner : MonoBehaviour
 {
@@ -32,10 +32,7 @@ public class WaveRunner : MonoBehaviour
         wave.CollectSpawns(frame, spawns);
         for (int i = 0; i < spawns.Count; i++)
         {
-            EnemyWave.Spawn spawn = spawns[i];
-            if (spawn.group.enemy == null || spawn.group.enemy.prefab == null) continue;
-            EnemyController enemy = Instantiate(spawn.group.enemy.prefab, Vector3.zero, Quaternion.identity, RuntimeGroup.Enemies);
-            enemy.InitOnPath(spawn.group.enemy, spawn.group, spawn.index);
+            EnemySpawner.Spawn(spawns[i]);
         }
 
         frame++;

@@ -1,0 +1,120 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2745f07704ab8154abf940c361592852, type: 3}
+  m_Name: Formation_Circle
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyFormation
+  displayName: "\uC904\uC9C0\uC5B4 \uC6D0 \uB3CC\uAE30"
+  trigger: 0
+  enemy: {fileID: 0}
+  wave: {fileID: 0}
+  minCount: 4
+  maxCount: 8
+  checkInterval: 50
+  chance: 0.5
+  cooldown: 600
+  gatherFrames: 60
+  path:
+    label: "\uADA4\uC801"
+    enemy: {fileID: 0}
+    count: 5
+    startDelay: 0
+    spawnInterval: 14
+    memberOffset: {x: 0, y: 0}
+    mirror: 0
+    points:
+    - {x: -0, y: 3.6}
+    - {x: -1.13, y: 3.13}
+    - {x: -1.6, y: 2}
+    - {x: -1.13, y: 0.87}
+    - {x: 0, y: 0.4}
+    - {x: 1.13, y: 0.87}
+    - {x: 1.6, y: 2}
+    - {x: 1.13, y: 3.13}
+    closed: 1
+    curvature: 1
+    bends:
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    smooth: 1
+    speed: 0.06
+    acceleration: 0
+    minSpeed: 0.005
+    maxSpeed: 0.2
+    speedMode: 0
+    speedCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    segmentCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    segmentCurves: []
+    repeat: 1
+    laps: 3
+    end: 0
+    facePath: 1
+    actOnPath: 1
+    firstActionDelay: -1
+    spawnEffect: {fileID: 0}
+    invincibleOnPath: 0
+    trail: 0
+    trailColor: {r: 1, g: 0.4, b: 0.9, a: 0.8}
+    trailTime: 0.3
+    trailWidth: 0.25
+  aiNotes: 

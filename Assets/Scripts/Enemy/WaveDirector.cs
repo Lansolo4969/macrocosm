@@ -22,6 +22,7 @@ public class WaveDirector : MonoBehaviour
 
     void FixedUpdate()
     {
+        if (PlayLoopDirector.Current != null) return; // 에디터에서 플레이 루프를 시험하는 중
         if (current != null) return; // 소환 중
         if (wait > 0)
         {

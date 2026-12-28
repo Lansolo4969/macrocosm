@@ -56,6 +56,7 @@ public class BulletSimulator
         public int bounces;
         public int generation;
         public bool insidePlayer;   // 플레이어에 맞아 터진 자리에서 태어났다: 몸 밖으로 나갈 때까지는 맞지 않는다
+        public bool hit;            // 맞아도 사라지지 않는 탄환을 프레임마다 다시 세지 않게
         public Vector2[] trail;     // 지나온 자리(최근 것부터). 궤적을 그리는 데 쓴다
         public int trailCount;
     }
@@ -86,6 +87,10 @@ public class BulletSimulator
     /// <summary>탄환도 없고 쏘는 중인 패턴도 없는지.</summary>
     public bool Idle => bullets.Count == 0 && emitters.Count == 0;
     public bool PlayerHit => hitFlash > 0;
+    /// <summary>Clear 뒤로 플레이어가 맞은 탄환의 수.</summary>
+    public int HitCount { get; private set; }
+    /// <summary>Clear 뒤로 플레이어가 입은 피해의 합.</summary>
+    public int DamageTaken { get; private set; }
 
     public void Clear()
     {
@@ -93,6 +98,8 @@ public class BulletSimulator
         emitters.Clear();
         effects.Clear();
         hitFlash = 0;
+        HitCount = 0;
+        DamageTaken = 0;
     }
 
     public void Fire(BulletDefinition definition, Vector2 position, Vector2 direction, BulletTuning tuning)
@@ -271,6 +278,12 @@ public class BulletSimulator
         if (hitsPlayer && !bullet.insidePlayer && playerDistance < definition.hitRadius + PlayerRadius)
         {
             hitFlash = HitFlashFrames;
+            if (!bullet.hit)
+            {
+                bullet.hit = true;
+                HitCount++;
+                DamageTaken += definition.damage;
+            }
             if (definition.despawnOnHit) return BulletEnd.HitPlayer;
         }
         if (definition.lifetimeFrames > 0 && bullet.frame >= definition.lifetimeFrames) return BulletEnd.Lifetime;

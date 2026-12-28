@@ -280,7 +280,8 @@ public class EffectToolWindow : EditorWindow
             foreach (Entry entry in entries)
             {
                 if (!string.IsNullOrEmpty(search)
-                    && entry.prefab.name.IndexOf(search, System.StringComparison.OrdinalIgnoreCase) < 0) continue;
+                    && entry.prefab.name.IndexOf(search, System.StringComparison.OrdinalIgnoreCase) < 0
+                    && AssetTitles.Get(entry.prefab).IndexOf(search, System.StringComparison.OrdinalIgnoreCase) < 0) continue;
 
                 if (currentKind != entry.kind)
                 {
@@ -300,7 +301,7 @@ public class EffectToolWindow : EditorWindow
                 var badgeRect = new Rect(row.xMax - 58f, row.y + 3f, 54f, 16f);
 
                 GUI.DrawTexture(iconRect, AssetPreview.GetMiniThumbnail(entry.prefab));
-                GUI.Label(nameRect, entry.prefab.name);
+                GUI.Label(nameRect, new GUIContent(AssetTitles.Get(entry.prefab), "파일: " + entry.prefab.name));
                 GUI.Label(badgeRect, entry.missingScript ? "오류" : entry.usedBy.Count > 0 ? "사용 중" : "미사용",
                     EditorStyles.centeredGreyMiniLabel);
 
@@ -583,6 +584,9 @@ public class EffectToolWindow : EditorWindow
                 }
             }
         }
+
+        string title = EditorGUILayout.DelayedTextField(new GUIContent("제목", "툴에서 고를 때 보이는 이름. 비우면 파일 이름으로 보인다."), AssetTitles.Get(prefab));
+        if (title != AssetTitles.Get(prefab)) AssetTitles.Set(prefab, title);
 
         settingsScroll = EditorGUILayout.BeginScrollView(settingsScroll);
 
@@ -975,7 +979,7 @@ public class EffectToolWindow : EditorWindow
             SerializedProperty startEffect = serialized.FindProperty("startEffectPrefab");
             if (startEffect != null)
             {
-                EditorGUILayout.PropertyField(startEffect, new GUIContent("시작 이펙트", "타이틀에서 플레이어를 탭했을 때"));
+                TitledAssetField.Layout(startEffect, new GUIContent("시작 이펙트", "타이틀에서 플레이어를 탭했을 때"));
                 if (serialized.ApplyModifiedProperties()) needsRefresh = true;
             }
         }
@@ -992,7 +996,7 @@ public class EffectToolWindow : EditorWindow
         {
             enterChildren = false;
             if (property.propertyPath == "m_Script") continue;
-            EditorGUILayout.PropertyField(property, true);
+            TitledAssetField.Layout(property, new GUIContent(property.displayName, property.tooltip));
         }
         return serialized.ApplyModifiedProperties();
     }

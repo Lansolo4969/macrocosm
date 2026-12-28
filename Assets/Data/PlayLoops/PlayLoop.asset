@@ -1,0 +1,188 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b292bab3beb612343b38c3a0e6d8b9eb, type: 3}
+  m_Name: PlayLoop
+  m_EditorClassIdentifier: Assembly-CSharp::PlayLoop
+  displayName: "\uAE30\uBCF8 \uD50C\uB808\uC774 \uB8E8\uD504"
+  startDelay: 100
+  startPosition: {x: 0, y: 0}
+  endPosition: {x: 0, y: 690}
+  nodes:
+  - id: 1
+    position: {x: 0, y: 110}
+    label: "\uBAB8\uD480\uAE30"
+    kind: 1
+    wave: {fileID: 0}
+    enemy: {fileID: 0}
+    count: 4
+    interval: 30
+    times: 1
+    timesGap: 100
+    frames: 75
+    message: "WAVE {\uC6E8\uC774\uBE0C}"
+    messageColor: {r: 1, g: 0.82, b: 0.2, a: 1}
+    messageScale: 2.2
+    messagePosition: {x: 0, y: 1.5}
+  - id: 2
+    position: {x: 0, y: 240}
+    label: 
+    kind: 3
+    wave: {fileID: 0}
+    enemy: {fileID: 0}
+    count: 3
+    interval: 20
+    times: 1
+    timesGap: 100
+    frames: 75
+    message: "WAVE {\uC6E8\uC774\uBE0C}"
+    messageColor: {r: 1, g: 0.82, b: 0.2, a: 1}
+    messageScale: 2.2
+    messagePosition: {x: 0, y: 1.5}
+  - id: 3
+    position: {x: 0, y: 370}
+    label: 
+    kind: 0
+    wave: {fileID: 11400000, guid: 8be83e230247c4d459c21e7a0eba1e7b, type: 2}
+    enemy: {fileID: 0}
+    count: 3
+    interval: 20
+    times: 1
+    timesGap: 100
+    frames: 75
+    message: "WAVE {\uC6E8\uC774\uBE0C}"
+    messageColor: {r: 1, g: 0.82, b: 0.2, a: 1}
+    messageScale: 2.2
+    messagePosition: {x: 0, y: 1.5}
+  - id: 4
+    position: {x: -230, y: 530}
+    label: "\uC798\uD588\uC744 \uB54C"
+    kind: 0
+    wave: {fileID: 11400000, guid: e3eb57692935c5842bf48b1618273cbd, type: 2}
+    enemy: {fileID: 0}
+    count: 3
+    interval: 20
+    times: 1
+    timesGap: 100
+    frames: 75
+    message: "WAVE {\uC6E8\uC774\uBE0C}"
+    messageColor: {r: 1, g: 0.82, b: 0.2, a: 1}
+    messageScale: 2.2
+    messagePosition: {x: 0, y: 1.5}
+  - id: 5
+    position: {x: 0, y: 530}
+    label: "\uC228 \uACE0\uB974\uAE30"
+    kind: 2
+    wave: {fileID: 0}
+    enemy: {fileID: 0}
+    count: 3
+    interval: 20
+    times: 1
+    timesGap: 100
+    frames: 150
+    message: "WAVE {\uC6E8\uC774\uBE0C}"
+    messageColor: {r: 1, g: 0.82, b: 0.2, a: 1}
+    messageScale: 2.2
+    messagePosition: {x: 0, y: 1.5}
+  - id: 6
+    position: {x: 230, y: 530}
+    label: "\uC26C\uC6B4 \uAE38"
+    kind: 1
+    wave: {fileID: 0}
+    enemy: {fileID: 0}
+    count: 3
+    interval: 20
+    times: 1
+    timesGap: 100
+    frames: 75
+    message: "WAVE {\uC6E8\uC774\uBE0C}"
+    messageColor: {r: 1, g: 0.82, b: 0.2, a: 1}
+    messageScale: 2.2
+    messagePosition: {x: 0, y: 1.5}
+  arrows:
+  - from: 0
+    to: 1
+    timing: 0
+    conditions: []
+    weight: 1
+    gap: 0
+    nextLap: 0
+  - from: 1
+    to: 2
+    timing: 1
+    conditions: []
+    weight: 1
+    gap: 50
+    nextLap: 0
+  - from: 2
+    to: 3
+    timing: 0
+    conditions: []
+    weight: 1
+    gap: 0
+    nextLap: 0
+  - from: 3
+    to: 4
+    timing: 1
+    conditions:
+    - fact: 1
+      compare: 1
+      value: 0
+    weight: 1
+    gap: 50
+    nextLap: 0
+  - from: 3
+    to: 5
+    timing: 1
+    conditions: []
+    weight: 2
+    gap: 50
+    nextLap: 0
+  - from: 3
+    to: 6
+    timing: 1
+    conditions: []
+    weight: 1
+    gap: 50
+    nextLap: 0
+  - from: 4
+    to: -1
+    timing: 1
+    conditions: []
+    weight: 1
+    gap: 50
+    nextLap: 0
+  - from: 5
+    to: -1
+    timing: 0
+    conditions: []
+    weight: 1
+    gap: 0
+    nextLap: 0
+  - from: 6
+    to: -1
+    timing: 1
+    conditions: []
+    weight: 1
+    gap: 50
+    nextLap: 0
+  end: 2
+  hpPerLap: 0.2
+  gapCutPerLap: 0.1
+  randomSpawns: 0
+  combos: 1
+  formations: 1
+  maxAlive: 30
+  aiNotes: "\uC608\uC2DC: S\uC790 \uD589\uB82C\uC744 \uD55C \uBC88\uB3C4 \uC548 \uB9DE\uACE0
+    \uAE68\uBA74 \uC591\uC606 \uD611\uACF5\uC73C\uB85C, \uB9DE\uC558\uC73C\uBA74
+    \uC228 \uACE0\uB974\uAE30(67%)\uB098 \uC26C\uC6B4 \uAE38(33%)\uB85C \uC774\uC5B4\uC9C4\uB2E4.
+    \uB05D\uC5D0 \uB2FF\uC73C\uBA74 \uBC14\uD034 +1\uB85C \uCC98\uC74C\uBD80\uD130
+    \uB2E4\uC2DC."

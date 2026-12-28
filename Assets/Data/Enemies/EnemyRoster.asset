@@ -19,6 +19,14 @@ MonoBehaviour:
     weight: 1
   - enemy: {fileID: 11400000, guid: 3731658550c7dc34888591ebf7560b40, type: 2}
     weight: 2
+  usePlayLoop: 1
+  playLoop: {fileID: 11400000, guid: d1e3be610babe4141a86a303a2c207d1, type: 2}
+  useWaves: 0
+  keepRandomSpawns: 1
+  firstWaveDelay: 150
+  waveGap: 250
+  waves: []
+  formations: []
   combos:
   - name: "\uC2ED\uC790 \uC9D1\uACB0 \uD3ED\uBC1C"
     enabled: 1

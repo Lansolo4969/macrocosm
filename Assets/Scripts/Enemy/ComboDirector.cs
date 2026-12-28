@@ -72,6 +72,7 @@ public class ComboDirector : MonoBehaviour
     void TryStart()
     {
         if (combos == null || PlayerController.Instance == null) return;
+        if (PlayLoopDirector.Current != null && !PlayLoopDirector.Current.Loop.combos) return;
 
         candidates.Clear();
         List<EnemyController> active = EnemyController.Active;

@@ -25,6 +25,10 @@ public class EnemyRoster : ScriptableObject
         [Min(0f)] public float weight = 1f;
     }
 
+    [Tooltip("켜면 게임이 아래 플레이 루프대로 진행된다(웨이브 무작위 등장보다 먼저다)")]
+    public bool usePlayLoop;
+    public PlayLoop playLoop;
+
     [Tooltip("켜면 게임에서 아래 등장 패턴(웨이브)을 차례로 연다")]
     public bool useWaves;
     [Tooltip("웨이브를 쓰면서도 예전처럼 적 하나씩 무작위 소환도 계속한다")]
@@ -52,6 +56,9 @@ public class EnemyRoster : ScriptableObject
         }
         return last;
     }
+
+    [Tooltip("게임에서 발동하는 줄지어 이동(궤적 패턴) 목록. 적 궤적 에디터의 '게임에 등장'으로 넣고 뺀다.")]
+    public List<EnemyFormation> formations = new List<EnemyFormation>();
 
     [Tooltip("콤보 타임 목록. ComboDirector가 조건이 맞으면 여기서 골라 시전한다.")]
     public List<ComboDefinition> combos = new List<ComboDefinition>();

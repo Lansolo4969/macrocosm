@@ -99,6 +99,9 @@ public class EnemyToolWindow : EditorWindow
 
     void OnGUI()
     {
+        // 스크립트를 다시 불러온 뒤에는 고른 에셋만 남고 SerializedObject는 사라진다
+        if (selected != null && serialized == null) serialized = new SerializedObject(selected);
+
         if (headerStyle == null)
         {
             headerStyle = new GUIStyle(EditorStyles.boldLabel) { fontSize = 13 };
@@ -485,13 +488,13 @@ public class EnemyToolWindow : EditorWindow
     void Field(string property, string label)
     {
         SerializedProperty p = serialized.FindProperty(property);
-        EditorGUILayout.PropertyField(p, new GUIContent(label, p.tooltip));
+        TitledAssetField.Layout(p, new GUIContent(label, p.tooltip));
     }
 
     static void Field(SerializedProperty parent, string property, string label)
     {
         SerializedProperty p = parent.FindPropertyRelative(property);
-        EditorGUILayout.PropertyField(p, new GUIContent(label, p.tooltip));
+        TitledAssetField.Layout(p, new GUIContent(label, p.tooltip));
     }
 
     void DrawActions(SerializedProperty list)
@@ -690,7 +693,7 @@ public class EnemyToolWindow : EditorWindow
         {
             EnemyDefinition.Action action = brain.CurrentAction;
             state = (action != null ? "행동 중: " + action.label : "평소")
-                + "\n애니메이션: " + (brain.Clip != null ? brain.Clip.name : "없음")
+                + "\n애니메이션: " + AssetTitles.Get(brain.Clip)
                 + (lastFired.Length > 0 ? "\n마지막 시전: " + lastFired : "");
         }
         EditorGUILayout.LabelField("하늘색 원: 플레이어(드래그로 이동)\n" + state + "\n탄환 " + sim.BulletCount + "발", EditorStyles.wordWrappedMiniLabel);

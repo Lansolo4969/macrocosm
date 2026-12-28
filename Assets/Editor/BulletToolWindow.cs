@@ -7,7 +7,7 @@ using UnityEngine;
 /// 탄환 제작 툴. 탭 두 개로 이루어진다.
 /// - 탄환: 탄환 정의(BulletDefinition)를 만들고 고친다.
 /// - 탄막 패턴: 탄환들을 언제, 어느 각도로, 몇 발씩 쏠지(BulletPattern)를 만들고 고친다.
-/// 왼쪽은 목록, 가운데는 설정, 오른쪽은 미리보기다.
+/// 왼쪽은 목록(적별로 분류: BulletToolWindow.Usage.cs), 가운데는 설정, 오른쪽은 미리보기다.
 /// 미리보기는 플레이 모드 없이 툴 안에서 실제로 쏴 보여 준다(BulletToolWindow.Preview.cs).
 /// </summary>
 public partial class BulletToolWindow : EditorWindow
@@ -15,7 +15,7 @@ public partial class BulletToolWindow : EditorWindow
     const string DefinitionFolder = "Assets/Data/Bullets";
     const string PatternFolder = "Assets/Data/Patterns";
     const string SharedPrefabPath = "Assets/Prefabs/Enemy/DefinedBullet.prefab";
-    const float ListWidth = 200f;
+    const float ListWidth = 215f;
     const float PreviewWidth = 250f;
 
     static readonly string[] TabLabels = { "탄환", "탄막 패턴" };
@@ -60,6 +60,7 @@ public partial class BulletToolWindow : EditorWindow
     {
         LoadAll(definitions);
         LoadAll(patterns);
+        ReloadUsages();
 
         if (selected == null || !definitions.Contains(selected))
         {
@@ -100,6 +101,10 @@ public partial class BulletToolWindow : EditorWindow
 
     void OnGUI()
     {
+        // 스크립트를 다시 불러온 뒤에는 고른 에셋만 남고 SerializedObject는 사라진다
+        if (selected != null && serialized == null) serialized = new SerializedObject(selected);
+        if (selectedPattern != null && serializedPattern == null) serializedPattern = new SerializedObject(selectedPattern);
+
         if (headerStyle == null)
         {
             headerStyle = new GUIStyle(EditorStyles.boldLabel) { fontSize = 13 };
@@ -141,13 +146,13 @@ public partial class BulletToolWindow : EditorWindow
     static void Field(SerializedObject target, string property, string label)
     {
         SerializedProperty p = target.FindProperty(property);
-        EditorGUILayout.PropertyField(p, new GUIContent(label, p.tooltip));
+        TitledAssetField.Layout(p, new GUIContent(label, p.tooltip));
     }
 
     static void Field(SerializedProperty parent, string property, string label)
     {
         SerializedProperty p = parent.FindPropertyRelative(property);
-        EditorGUILayout.PropertyField(p, new GUIContent(label, p.tooltip));
+        TitledAssetField.Layout(p, new GUIContent(label, p.tooltip));
     }
 
     static void DrawSprite(Rect rect, Sprite sprite, Color color)
@@ -219,14 +224,9 @@ public partial class BulletToolWindow : EditorWindow
         }
         EditorGUILayout.EndHorizontal();
 
+        DrawGroupToggle();
         listScroll = EditorGUILayout.BeginScrollView(listScroll);
-        foreach (BulletDefinition definition in definitions.ToArray())
-        {
-            if (ListRow(definition == selected, definition.sprite, definition.color, definition.displayName, Summary(definition), definition.name))
-            {
-                Select(definition);
-            }
-        }
+        DrawBulletRows();
         EditorGUILayout.EndScrollView();
 
         EditorGUILayout.EndVertical();
@@ -285,6 +285,7 @@ public partial class BulletToolWindow : EditorWindow
         Header("생김새");
         Field(serialized, "displayName", "이름");
         AssetNameField(selected);
+        UsageLabel(selected);
         Field(serialized, "sprite", "그림");
         Field(serialized, "color", "색");
         Field(serialized, "scale", "크기 배율");
@@ -489,16 +490,9 @@ public partial class BulletToolWindow : EditorWindow
         }
         EditorGUILayout.EndHorizontal();
 
+        DrawGroupToggle();
         listScroll = EditorGUILayout.BeginScrollView(listScroll);
-        foreach (BulletPattern pattern in patterns.ToArray())
-        {
-            BulletDefinition first = pattern.volleys.Count > 0 ? pattern.volleys[0].bullet : null;
-            string summary = "묶음 " + pattern.volleys.Count + " · " + ((pattern.LastFrame + 1) / 50f).ToString("0.#") + "초";
-            if (ListRow(pattern == selectedPattern, first != null ? first.sprite : null, first != null ? first.color : Color.white, pattern.displayName, summary, pattern.name))
-            {
-                SelectPattern(pattern);
-            }
-        }
+        DrawPatternRows();
         EditorGUILayout.EndScrollView();
 
         EditorGUILayout.EndVertical();
@@ -550,6 +544,7 @@ public partial class BulletToolWindow : EditorWindow
         Header("패턴");
         Field(serializedPattern, "displayName", "이름");
         AssetNameField(selectedPattern);
+        UsageLabel(selectedPattern);
         EditorGUILayout.LabelField("전체 길이", (selectedPattern.LastFrame + 1) + "프레임 (" + ((selectedPattern.LastFrame + 1) / 50f).ToString("0.##") + "초)");
 
         Header("발사 묶음");

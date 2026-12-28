@@ -37,7 +37,7 @@ public enum WaveMirror
 
 /// <summary>
 /// 적 등장 패턴(웨이브) 하나. 여러 묶음(Group)으로 되어 있고, 묶음마다 어떤 적이 몇 마리,
-/// 어떤 궤적을 어떤 속도로 따라가는지 정한다. 적 등장 에디터(Tools/적 등장 에디터)로 만든다.
+/// 어떤 궤적을 어떤 속도로 따라가는지 정한다. 적 궤적 에디터(Tools/적 궤적 에디터)로 만든다.
 /// 좌표는 화면 가운데가 (0,0)인 월드 좌표(화면은 가로 약 5.6, 세로 10), 시간은 FixedUpdate 프레임 수(50 = 1초).
 /// </summary>
 [CreateAssetMenu(menuName = "Macrocosm/적 등장 패턴", fileName = "Wave")]
@@ -167,6 +167,7 @@ public class EnemyWave : ScriptableObject
     /// <summary>소환 한 번: 어느 묶음의 몇 번째 적인지.</summary>
     public struct Spawn
     {
+        public EnemyWave wave;
         public Group group;
         public int index;
     }
@@ -186,7 +187,7 @@ public class EnemyWave : ScriptableObject
                 {
                     if (repeatStart + group.startDelay + i * group.spawnInterval == frame)
                     {
-                        result.Add(new Spawn { group = group, index = i });
+                        result.Add(new Spawn { wave = this, group = group, index = i });
                     }
                 }
             }
